@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>eServices (Smart Shop) — Management</title>
+  <style>
+    :root {
+      --bg-dark: #090b12;
+      --bg-card: rgba(18, 22, 36, 0.72);
+      --bg-card-hover: rgba(28, 34, 56, 0.92);
+      --border-subtle: rgba(255, 255, 255, 0.11);
+      --border-glow: rgba(124, 108, 255, 0.65);
+      --text-main: #f5f7ff;
+      --text-muted: #9aa3be;
+      --accent-purple: #7c6cff;
+      --accent-cyan: #2ec4ff;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background-color: var(--bg-dark);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Animated Gradient Background */
+    .animated-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      background:
+        radial-gradient(circle at 18% 22%, rgba(124, 108, 255, 0.22), transparent 45%),
+        radial-gradient(circle at 82% 28%, rgba(46, 196, 255, 0.16), transparent 45%),
+        radial-gradient(circle at 50% 85%, rgba(92, 68, 220, 0.24), transparent 55%),
+        linear-gradient(135deg, #07090f 0%, #0e1220 50%, #090c16 100%);
+      background-size: 160% 160%;
+      animation: gradientShift 14s ease-in-out infinite alternate;
+      pointer-events: none;
+    }
+
+    /* Subtle Mesh Waves Overlay */
+    .wave-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      opacity: 0.28;
+      background-image:
+        repeating-radial-gradient(circle at 50% 60%, transparent 0, transparent 28px, rgba(145, 155, 210, 0.08) 29px, transparent 30px);
+      pointer-events: none;
+    }
+
+    @keyframes gradientShift {
+      0% {
+        background-position: 0% 20%;
+      }
+      50% {
+        background-position: 100% 70%;
+      }
+      100% {
+        background-position: 25% 100%;
+      }
+    }
+
+    /* Top Bar */
+    .topbar {
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand-mini {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: var(--text-main);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .brand-mini img {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      object-fit: contain;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-main);
+      background: rgba(124, 108, 255, 0.16);
+      border: 1px solid rgba(124, 108, 255, 0.45);
+      cursor: pointer;
+      transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+    }
+
+    .back-btn:hover {
+      background: rgba(124, 108, 255, 0.28);
+      border-color: var(--border-glow);
+      transform: translateY(-1px);
+    }
+
+    /* Main Center Content */
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 32px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+      flex: 1;
+      min-height: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    .hero-logo-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hero-logo {
+      width: min(360px, 76vw);
+      max-height: 270px;
+      object-fit: contain;
+      filter: drop-shadow(0 0 28px rgba(124, 108, 255, 0.35));
+      transition: transform 0.35s ease, filter 0.35s ease;
+    }
+
+    .hero-logo:hover {
+      transform: scale(1.03);
+      filter: drop-shadow(0 0 36px rgba(46, 196, 255, 0.45));
+    }
+
+    .screen-section {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .screen-header {
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .screen-title {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+    }
+
+    .screen-sub {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Panel Buttons Grid */
+    .panels-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .categories-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .panel-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      text-decoration: none;
+      padding: 24px 16px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      backdrop-filter: blur(12px);
+      color: var(--text-main);
+      font-family: inherit;
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .panel-btn.active-category {
+      border-color: var(--accent-cyan);
+      background: rgba(46, 196, 255, 0.14);
+      box-shadow: 0 0 18px rgba(46, 196, 255, 0.22);
+    }
+
+    .panel-btn::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(124, 108, 255, 0.14), rgba(46, 196, 255, 0.08));
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    .panel-btn:hover {
+      transform: translateY(-5px);
+      background: var(--bg-card-hover);
+      border-color: var(--border-glow);
+      box-shadow: 0 12px 28px rgba(10, 14, 30, 0.65), 0 0 20px rgba(124, 108, 255, 0.22);
+    }
+
+    .panel-btn:hover::before {
+      opacity: 1;
+    }
+
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      margin-bottom: 14px;
+      background: linear-gradient(135deg, rgba(124, 108, 255, 0.24), rgba(46, 196, 255, 0.18));
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .icon-box svg {
+      width: 22px;
+      height: 22px;
+      stroke: #e8ecff;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .panel-title {
+      font-size: 1rem;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      margin-bottom: 5px;
+    }
+
+    .panel-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .selection-banner {
+      width: 100%;
+      max-width: 680px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      background: rgba(46, 196, 255, 0.1);
+      border: 1px solid rgba(46, 196, 255, 0.35);
+      color: #dff5ff;
+      font-size: 0.9rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Footer */
+    .footer {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 16px 24px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Tablet Breakpoint */
+    @media (max-width: 1024px) {
+      .panels-grid,
+      .categories-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    /* Mobile Responsive: Top bar + Logo stay fixed, only buttons scroll */
+    @media (max-width: 640px) {
+      body {
+        height: 100vh;
+        height: 100dvh;
+        overflow: hidden;
+      }
+
+      .topbar {
+        padding: 12px 16px;
+      }
+
+      .container {
+        padding: 12px 16px 10px;
+        gap: 12px;
+        overflow: hidden;
+      }
+
+      .hero-logo {
+        width: min(170px, 46vw);
+        max-height: 115px;
+      }
+
+      .screen-section {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        gap: 10px;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      .screen-title {
+        font-size: 1.05rem;
+      }
+
+      .panels-grid,
+      .categories-grid {
+        grid-template-columns: 1fr;
+        gap: 10px;
+        width: 100%;
+        padding-right: 2px;
+      }
+
+      .panel-btn {
+        flex-direction: row;
+        justify-content: flex-start;
+        text-align: left;
+        padding: 12px 14px;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .panel-btn:hover {
+        transform: none;
+      }
+
+      .icon-box {
+        margin-bottom: 0;
+        flex-shrink: 0;
+      }
+
+      .selection-banner {
+        padding: 10px 14px;
+        font-size: 0.84rem;
+      }
+
+      .footer {
+        padding: 10px 16px 12px;
+        justify-content: center;
+        text-align: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="animated-bg"></div>
+  <div class="wave-overlay"></div>
+
+  <header class="topbar">
+    <a class="brand-mini" href="index.html" id="brandHomeBtn">
+      <img src="Logo.webp" alt="eServices Smart Shop Logo" />
+      <span>eServices • Management</span>
+    </a>
+
+    <button type="button" class="back-btn hidden" id="backToPanelsBtn" aria-label="Back to Main Panels">
+      <span>← Main Panels</span>
+    </button>
+  </header>
+
+  <main class="container">
+    <div class="hero-logo-wrap">
+      <img class="hero-logo" src="Logo.webp" alt="eServices Smart Shop Main Logo" />
+    </div>
+
+    <!-- Main Panels Screen -->
+    <section class="screen-section" id="mainPanelsScreen" aria-label="Main Panels">
+      <nav class="panels-grid">
+        <a class="panel-btn" href="admin.html">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="m9 12 2 2 4-4" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Admin's Panel</div>
+            <div class="panel-sub">System &amp; Controls</div>
+          </div>
+        </a>
+
+        <a class="panel-btn" href="Supervisor.html">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+              <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Supervisor's Panel</div>
+            <div class="panel-sub">Team &amp; Monitoring</div>
+          </div>
+        </a>
+
+        <a class="panel-btn" href="deo.html">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <rect x="2" y="4" width="20" height="16" rx="2" />
+              <path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">DEO Panel</div>
+            <div class="panel-sub">Data Entry</div>
+          </div>
+        </a>
+
+        <button type="button" class="panel-btn" id="sellerPanelBtn">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
+              <circle cx="7" cy="7" r="1.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Seller's Panel</div>
+            <div class="panel-sub">Smart Shop Store</div>
+          </div>
+        </button>
+      </nav>
+    </section>
+
+    <!-- Seller Categories Screen -->
+    <section class="screen-section hidden" id="sellerCategoriesScreen" aria-label="Seller Store Categories">
+      <div class="screen-header">
+        <div class="screen-title">Seller's Panel — Store Categories</div>
+        <div class="screen-sub">Select a category to manage products</div>
+      </div>
+
+      <nav class="categories-grid" id="categoryButtonsGrid">
+        <button type="button" class="panel-btn category-btn" data-category="Mangoes">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3c2.5 0 4.5 1.5 5.5 3.5C19.5 8.5 19 13 16 17c-2 2.6-4.5 4-6.5 4-2.5 0-4.5-2.2-4.5-5.5 0-4.2 3-8.5 7-12.5z" />
+              <path d="M12 3c1-1.5 2.5-2 4-1.5" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Mangoes</div>
+            <div class="panel-sub">Fresh Harvest &amp; Boxes</div>
+          </div>
+        </button>
+
+        <button type="button" class="panel-btn category-btn" data-category="Jewellery">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <polygon points="6 3 18 3 22 9 12 21 2 9 6 3" />
+              <path d="M2 9h20M12 21 8 9l4-6 4 6-4 12z" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Jewellery</div>
+            <div class="panel-sub">Sets, Rings &amp; Accessories</div>
+          </div>
+        </button>
+
+        <button type="button" class="panel-btn category-btn" data-category="Wood Furniture">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 11h16v6H4z" />
+              <path d="M6 17v4M18 17v4M6 11V7a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Wood Furniture</div>
+            <div class="panel-sub">Tables, Chairs &amp; Decor</div>
+          </div>
+        </button>
+
+        <button type="button" class="panel-btn category-btn" data-category="Skin Care">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Skin Care</div>
+            <div class="panel-sub">Serums, Creams &amp; Cleansers</div>
+          </div>
+        </button>
+
+        <button type="button" class="panel-btn category-btn" data-category="Mobile Accessories">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <rect x="6" y="2" width="12" height="20" rx="2" />
+              <path d="M11 18h2" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Mobile Accessories</div>
+            <div class="panel-sub">Chargers, Cases &amp; Audio</div>
+          </div>
+        </button>
+
+        <button type="button" class="panel-btn category-btn" data-category="Hand Crafts">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Hand Crafts</div>
+            <div class="panel-sub">Artisan &amp; Handmade Items</div>
+          </div>
+        </button>
+      </nav>
+
+      <div class="selection-banner hidden" id="selectionBanner" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>eServices (Smart Shop) • Control Panels</span>
+  </footer>
+
+  <script>
+    const sellerPanelBtn = document.getElementById("sellerPanelBtn");
+    const backToPanelsBtn = document.getElementById("backToPanelsBtn");
+    const mainPanelsScreen = document.getElementById("mainPanelsScreen");
+    const sellerCategoriesScreen = document.getElementById("sellerCategoriesScreen");
+    const selectionBanner = document.getElementById("selectionBanner");
+    const categoryButtonsGrid = document.getElementById("categoryButtonsGrid");
+    const categoryButtons = document.querySelectorAll(".category-btn");
+
+    const categoryRoutes = {
+      "Mangoes": "Mangoes.html",
+      "Jewellery": "Jewellery.html",
+      "Wood Furniture": "WoodFurniture.html",
+      "Skin Care": "SkinCare.html",
+      "Mobile Accessories": "MobileAccessories.html",
+      "Hand Crafts": "HandCrafts.html"
+    };
+
+    function clearCategorySelection() {
+      categoryButtons.forEach((b) => b.classList.remove("active-category"));
+      selectionBanner.classList.add("hidden");
+      selectionBanner.textContent = "";
+    }
+
+    function openSellerScreen() {
+      mainPanelsScreen.classList.add("hidden");
+      sellerCategoriesScreen.classList.remove("hidden");
+      backToPanelsBtn.classList.remove("hidden");
+      clearCategorySelection();
+    }
+
+    function openMainPanels() {
+      sellerCategoriesScreen.classList.add("hidden");
+      mainPanelsScreen.classList.remove("hidden");
+      backToPanelsBtn.classList.add("hidden");
+      clearCategorySelection();
+    }
+
+    sellerPanelBtn.addEventListener("click", openSellerScreen);
+    backToPanelsBtn.addEventListener("click", openMainPanels);
+
+    categoryButtonsGrid.addEventListener("click", (event) => {
+      const btn = event.target.closest(".category-btn");
+      if (!btn) return;
+
+      const categoryName = btn.dataset.category;
+      const targetUrl = categoryRoutes[categoryName];
+
+      categoryButtons.forEach((b) => b.classList.remove("active-category"));
+      btn.classList.add("active-category");
+
+      if (targetUrl) {
+        window.location.href = targetUrl;
+        return;
+      }
+
+      selectionBanner.classList.remove("hidden");
+      selectionBanner.textContent = `Selected Category: ${categoryName}`;
+      selectionBanner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    });
+  </script>
+</body>
+</html>
