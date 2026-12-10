@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>E-Services | Data Entry Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-storage-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box}body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8fafc,#eef2ff);height:100vh;overflow:hidden}
+.glass{background:rgba(255,255,255,.92);backdrop-filter:blur(12px)}.tab{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border-radius:12px;color:#64748b;font-size:13px;font-weight:600;text-align:left}.tab.active{background:#1e293b;color:white;box-shadow:0 6px 18px #0f172a22}.panel{display:none}.panel.active{display:block}
+#busy{position:fixed;inset:0;z-index:100;background:#0f172ad9;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;color:white;text-align:center}
+.orbit{width:76px;height:76px;border:4px solid #334155;border-top-color:#60a5fa;border-right-color:#34d399;border-radius:50%;animation:spin 1s linear infinite;margin:auto}.orbit:after{content:"";display:block;width:35px;height:35px;border:3px solid #475569;border-bottom-color:#c084fc;border-radius:50%;margin:16px;animation:spin 1.4s linear infinite reverse}
+@keyframes spin{to{transform:rotate(360deg)}}.shine{height:3px;background:linear-gradient(90deg,transparent,#60a5fa,#34d399,#c084fc,transparent);background-size:200% 100%;animation:shine 1.5s linear infinite}@keyframes shine{to{background-position:200% 0}}
+.switch{position:relative;width:48px;height:26px;display:inline-block}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:30px;transition:.25s;cursor:pointer}.slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:white;border-radius:50%;transition:.25s;box-shadow:0 1px 4px #0002}.switch input:checked+.slider{background:#10b981}.switch input:checked+.slider:before{transform:translateX(22px)}
+</style>
+</head>
+<body class="text-slate-800">
+<div id="busy"><div><div class="orbit"></div><div class="mt-6 text-lg font-bold tracking-wide">Processing... Please Wait</div><div class="text-sm text-slate-300 mt-2">Securely communicating with E-Services</div><div class="shine mt-6 rounded-full"></div></div></div>
+<div id="login" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
+ <div class="glass rounded-3xl shadow-2xl w-full max-w-md p-8">
+  <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-xl font-extrabold mx-auto">ES</div>
+  <h1 class="text-2xl font-extrabold text-center mt-4">Data Entry Portal</h1><p class="text-sm text-slate-500 text-center mt-1 mb-6">Sign in with your registered mobile number</p>
+  <form id="loginForm" class="space-y-4"><input id="mobile" autocomplete="username" placeholder="Mobile Number (03001234567)" required class="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"><input id="password" type="password" autocomplete="current-password" placeholder="Password" required class="w-full border border-slate-200 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-blue-500"><button id="loginBtn" class="w-full bg-slate-900 hover:bg-blue-700 text-white font-bold rounded-xl py-3">Secure Login</button></form>
+  <p id="loginError" class="text-rose-600 text-xs text-center mt-4"></p>
+ </div>
+</div>
+<div id="app" class="hidden h-screen flex flex-col">
+<header class="h-[68px] bg-slate-900 text-white flex items-center justify-between px-5 shrink-0 shadow-lg">
+ <div class="flex items-center gap-3"><div class="bg-blue-600 rounded-lg px-3 py-2 font-extrabold">E-Services</div><div><div class="font-bold text-sm">Data Entry Workspace</div><div class="text-[10px] text-slate-400">Operations Portal</div></div></div>
+ <div class="flex items-center gap-4"><div class="text-right hidden sm:block"><div id="headName" class="text-sm font-semibold">—</div><div id="headRole" class="text-[11px] text-emerald-300">—</div></div><button id="logout" class="text-xs bg-slate-700 hover:bg-rose-600 rounded-lg px-3 py-2 font-semibold">Log Out</button></div>
+</header>
+<div class="flex flex-1 min-h-0">
+<aside class="w-60 bg-white border-r border-slate-200 p-4 flex flex-col shrink-0"><div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold px-3 mb-3">Workspace</div>
+<button class="tab active" data-tab="dashboard">▦ <span>Dashboard</span></button>
+<button class="tab" data-tab="available">◉ <span>Available Jobs</span></button>
+<button class="tab" data-tab="working">◷ <span>Working On</span></button>
+<button class="tab" data-tab="completed">✓ <span>Completed Jobs</span></button>
+<button class="tab" data-tab="income">৳ <span>My Income</span></button>
+<div class="mt-auto rounded-xl bg-slate-50 p-3 text-xs text-slate-500"><div class="font-bold text-slate-700 mb-1">Signed in securely</div><div id="sideMobile"></div></div></aside>
+<main class="flex-1 overflow-auto p-5 md:p-7">
+<section id="dashboard" class="panel active">
+ <div class="mb-6"><p class="text-xs font-bold uppercase tracking-wider text-blue-600">Overview</p><h2 class="text-2xl font-extrabold mt-1">Welcome, <span id="welcomeName">Operator</span></h2><p class="text-sm text-slate-500 mt-1">Your workspace is ready.</p></div>
+ <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"><div class="glass border border-white rounded-2xl p-5 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Account Type</div><div id="roleCard" class="text-lg font-bold mt-2">—</div></div>
+ <div id="attendanceCard" class="glass border border-white rounded-2xl p-5 shadow-sm hidden"><div class="flex justify-between items-center"><div><div class="text-xs text-slate-500 font-semibold">Attendance Status</div><div id="attendanceText" class="font-bold mt-2">Not Working</div></div><label class="switch"><input id="attendanceToggle" type="checkbox"><span class="slider"></span></label></div><p class="text-xs text-slate-400 mt-3">Switch on when you start working; switch off when you finish.</p></div>
+ <div class="glass border border-white rounded-2xl p-5 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Current Assignment</div><div id="currentAssignment" class="font-bold mt-2">No active job</div></div></div>
+ <div class="glass rounded-2xl border border-white p-6"><h3 class="font-bold">Dashboard</h3><p class="text-sm text-slate-500 mt-2">Additional dashboard features will be configured later.</p></div>
+</section>
+<section id="available" class="panel"><div class="flex justify-between items-center mb-5"><div><h2 class="text-2xl font-extrabold">Available Jobs</h2><p class="text-sm text-slate-500 mt-1">Eligible unassigned orders</p></div><button class="refresh px-4 py-2 bg-white border rounded-lg text-xs font-bold">Refresh</button></div><div id="availableList" class="grid grid-cols-1 gap-4"></div></section>
+<section id="working" class="panel"><div class="mb-5"><h2 class="text-2xl font-extrabold">Working On</h2><p class="text-sm text-slate-500 mt-1">Your current assigned order(s)</p></div><div id="workingList" class="grid grid-cols-1 gap-4"></div></section>
+<section id="completed" class="panel"><div class="flex justify-between items-center mb-5"><h2 class="text-2xl font-extrabold">Completed Jobs</h2><button class="refresh px-4 py-2 bg-white border rounded-lg text-xs font-bold">Refresh</button></div><div id="completedList" class="grid lg:grid-cols-2 gap-4"></div></section>
+<section id="income" class="panel"><div class="flex justify-between items-center mb-5"><div><h2 class="text-2xl font-extrabold">My Income</h2><p class="text-sm text-slate-500 mt-1">Calculated from completed eligible orders</p></div><button class="refresh px-4 py-2 bg-white border rounded-lg text-xs font-bold">Refresh</button></div><div class="glass p-5 rounded-2xl mb-4"><div class="text-xs text-slate-500">Total Income (PKR)</div><div id="incomeTotal" class="text-3xl font-extrabold text-emerald-600 mt-1">0.00</div></div><div id="incomeList" class="grid lg:grid-cols-2 gap-4"></div></section>
+</main></div><footer class="bg-white border-t px-5 py-2 text-center text-[10px] text-slate-400">© 2026 E-Services Portal</footer></div>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",authDomain:"e-services-1801a.firebaseapp.com",databaseURL:"https://e-services-1801a-default-rtdb.firebaseio.com",projectId:"e-services-1801a",storageBucket:"e-services-1801a.firebasestorage.app"};
+firebase.initializeApp(firebaseConfig);const db=firebase.database(),auth=firebase.auth(),storage=firebase.storage();
+const allowedRoles=['supervisor','administrator','deo'];
+let me=null,meMobile='',userData=null,orders={},completedOrders={},workerRecord={},busyCount=0,attendancePresent=false;
+const $=id=>document.getElementById(id);
+function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').style.display=busyCount?'flex':'none'}
+function norm(v){let x=String(v??'').trim().replace(/[\s-]/g,'');if(x.startsWith('+92'))x='0'+x.slice(3);else if(x.startsWith('92')&&x.length===12)x='0'+x.slice(2);else if(x.length===10&&x.startsWith('3'))x='0'+x;return x}
+function emails(m){let a=[m+'@gmail.com'];if(m.startsWith('03')&&m.length===11)a.push('92'+m.slice(1)+'@gmail.com');return [...new Set(a)]}
+function formatDDMMYYYY(d=new Date()){const dd=String(d.getDate()).padStart(2,'0');const mm=String(d.getMonth()+1).padStart(2,'0');const yyyy=d.getFullYear();return `${dd}-${mm}-${yyyy}`}
+function isAllowedRole(r){const v=String(r||'').trim().toLowerCase();return allowedRoles.includes(v)||v.startsWith('supervisor')}
+
+async function login(e){
+  e.preventDefault();
+  $('loginError').textContent='';
+  let m=norm($('mobile').value),pw=$('password').value;
+  if(!/^03\d{9}$/.test(m)){$('loginError').textContent='Enter a valid Pakistani mobile number.';return}
+  busy(true);$('loginBtn').disabled=true;
+  try{
+    let credential=null,last=null;
+    for(const email of emails(m)){
+      try{credential=await auth.signInWithEmailAndPassword(email,pw);break}
+      catch(err){last=err;if(!['auth/invalid-credential','auth/invalid-login-credentials','auth/wrong-password','auth/user-not-found','auth/invalid-email'].includes(err.code))throw err}
+    }
+    if(!credential)throw last||new Error('Authentication failed');
+    let snap=await db.ref('Users/'+m).once('value');
+    userData=snap.val();
+    let rawAccountType=String(userData?.AccountType??'').trim();
+    let roleKey=rawAccountType.toLowerCase();
+    if(!userData||!isAllowedRole(roleKey)){
+      await auth.signOut();
+      throw new Error('Login cancelled: AccountType must be Supervisor, Administrator, or DEO.');
+    }
+    meMobile=m;
+    me={name:userData.UserName||userData.Name||m,role:roleKey,accountTypeLabel:rawAccountType};
+    await enterPortal();
+  }catch(err){
+    $('loginError').textContent=err.message||'Login failed. Check credentials.';
+  }finally{
+    busy(false);$('loginBtn').disabled=false;
+  }
+}
+
+async function enterPortal(){
+  $('login').classList.add('hidden');
+  $('app').classList.remove('hidden');
+  $('headName').textContent=me.name;
+  $('headRole').textContent=me.accountTypeLabel.toUpperCase();
+  $('welcomeName').textContent=me.name;
+  $('roleCard').textContent=me.accountTypeLabel;
+  $('sideMobile').textContent=meMobile;
+  let s=await db.ref('Users/'+meMobile+'/Status').once('value');
+  attendancePresent=s.val()===true;
+  if(me.role==='deo'){
+    $('attendanceCard').classList.remove('hidden');
+    $('attendanceToggle').checked=attendancePresent;
+    $('attendanceText').textContent=attendancePresent?'Present · Working':'Absent · Not Working';
+  }else{
+    $('attendanceCard').classList.add('hidden');
+  }
+  await refreshData();
+  switchTab('dashboard');
+}
+
+async function refreshData(){
+  busy(true);
+  try{
+    let [o,c,w]=await Promise.all([
+      db.ref('Orders/Active').once('value'),
+      db.ref('Orders/Completed').once('value'),
+      db.ref('Workers/'+meMobile).once('value')
+    ]);
+    orders=o.val()||{};
+    completedOrders=c.val()||{};
+    workerRecord=w.val()||{};
+    renderAll();
+  }finally{
+    busy(false);
+  }
+}
+
+function flattenNode(node,sourceCategory='Active'){
+  let a=[];
+  if(!node||typeof node!=='object')return a;
+  Object.entries(node).forEach(([mobile,os])=>{
+    if(os&&typeof os==='object'){
+      Object.entries(os).forEach(([id,o])=>{
+        if(o&&typeof o==='object')a.push({mobile,id,_source:sourceCategory,...o});
+      });
+    }
+  });
+  return a;
+}
+
+function allActiveOrders(){return flattenNode(orders,'Active')}
+function allCompletedOrders(){
+  const fromCompleted=flattenNode(completedOrders,'Completed');
+  const fromActiveCompleted=allActiveOrders().filter(o=>isCompleted(o));
+  const seen=new Set();
+  const merged=[];
+  [...fromCompleted,...fromActiveCompleted].forEach(o=>{
+    const key=`${norm(o.Mobile||o.mobile)}__${String(o.OrderID||o.id)}`;
+    if(!seen.has(key)){seen.add(key);merged.push(o)}
+  });
+  return merged;
+}
+
+const types=['Composing','Online Job Apply','Scheme','Scholarship','Document Verification'];
+function assignedTo(o){return String(o.Worker??'').trim()}
+function isUnassigned(o){
+  const w=assignedTo(o).toLowerCase();
+  return !w||w==='not assigned'||w==='none'||w==='null';
+}
+function isAssignedToMe(o){
+  const raw=assignedTo(o);
+  if(!raw||isUnassigned(o))return false;
+  return raw===meMobile||norm(raw)===norm(meMobile);
+}
+function isCompleted(o){
+  if(o._source==='Completed')return true;
+  return String(o.Status||'').trim().toLowerCase()==='completed';
+}
+function activeMine(){return allActiveOrders().filter(o=>isAssignedToMe(o)&&!isCompleted(o))}
+
+function card(o,actions=''){
+  let priority=String(o.Priority||'').trim();
+  let details=[];
+  if(o.JobType)details.push(`<div><span class="text-slate-400">Job Type</span><div class="font-semibold mt-0.5">${esc(o.JobType)}</div></div>`);
+  if(o.Language)details.push(`<div><span class="text-slate-400">Language</span><div class="font-semibold mt-0.5">${esc(o.Language)}</div></div>`);
+  if(o.NumOfPages)details.push(`<div><span class="text-slate-400">Pages</span><div class="font-semibold mt-0.5">${esc(o.NumOfPages)}</div></div>`);
+  if(o.LastDate)details.push(`<div><span class="text-slate-400">Last Date</span><div class="font-semibold mt-0.5">${esc(o.LastDate)}</div></div>`);
+  if(o.City)details.push(`<div><span class="text-slate-400">City</span><div class="font-semibold mt-0.5">${esc(o.City)}</div></div>`);
+  if(o.Mobile)details.push(`<div><span class="text-slate-400">User Mobile</span><div class="font-semibold mt-0.5">${esc(o.Mobile)}</div></div>`);
+  const fileUrl=String(o.FileURL||o.WorkerFileURL||'').trim();
+  const statusLabel=isCompleted(o)?'Completed':(o.Status||'Pending');
+  return `<article class="glass border border-white rounded-2xl p-5 shadow-sm">
+    <div class="flex justify-between gap-3">
+      <div>
+        <span class="text-[10px] font-bold uppercase tracking-wide text-blue-600">${esc(o.JobType||'Job')}</span>
+        <h3 class="font-bold mt-1">${esc(o.Description||o.Title||'Order')}</h3>
+        <p class="text-xs text-slate-500 mt-1">Order # ${esc(o.id)} · ${esc(o.UserName||o.Name||o.mobile)}</p>
+      </div>
+      <div class="flex flex-col items-end gap-1">
+        <span class="h-fit text-[10px] rounded-full ${isCompleted(o)?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'} px-2 py-1 font-bold">${esc(statusLabel)}</span>
+        ${String(o.JobType||'').trim()==='Composing'?`<span class="text-[10px] rounded-full ${priority.toLowerCase()==='urgent'?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600'} px-2 py-1 font-bold">Priority: ${esc(priority||'Normal')}</span>`:''}
+      </div>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs mt-4">
+      <div class="bg-slate-50 rounded-lg p-2"><span class="text-slate-400">Order Date</span><div class="font-semibold mt-0.5">${esc(o.OrderDate||'—')}</div></div>
+      <div class="bg-slate-50 rounded-lg p-2"><span class="text-slate-400">Processing Fee</span><div class="font-semibold mt-0.5">PKR ${esc(o.ProcessingFee||'0')}</div></div>
+      ${details.map(d=>`<div class="bg-slate-50 rounded-lg p-2">${d.replace(/^<div>|<\/div>$/g,'')}</div>`).join('')}
+    </div>
+    ${fileUrl?`<div class="mt-3 text-xs"><a href="${esc(fileUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold">Download Output File</a></div>`:''}
+    ${actions}
+  </article>`;
+}
+
+function workingCard(o){
+  const sid=safe(o.id);
+  const currentStatus=String(o.Status||'Processing Started').trim();
+  const statuses=['Processing Started','Processing','Waiting for Information','Completed'];
+  const optionsHtml=statuses.map(st=>`<option value="${esc(st)}" ${currentStatus.toLowerCase()===st.toLowerCase()?'selected':''}>${esc(st)}</option>`).join('');
+  const sampleUrl=String(o.SampleURL||'').trim();
+  const hasSample=/^https?:\/\//i.test(sampleUrl);
+  const existingFileUrl=String(o.FileURL||o.WorkerFileURL||'').trim();
+  const actions=`<div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="text-xs font-bold text-slate-600">Sample File:</span>
+      ${hasSample
+        ? `<a href="${esc(sampleUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">View Sample</a>`
+        : `<button type="button" onclick="alert('Sample file is not available (SampleURL: ${esc(sampleUrl||'Not Uploaded')}).')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold">Sample</button>`
+      }
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-600 mb-1">Update Status</label>
+      <select id="status_${sid}" class="w-full border rounded-lg p-2 text-sm bg-white">${optionsHtml}</select>
+    </div>
+    <div>
+      <label class="block text-xs font-bold text-slate-600 mb-1">Upload File ${hasSample||existingFileUrl?'':'(Required to mark Completed)'}</label>
+      <input id="file_${sid}" type="file" class="w-full text-xs border rounded-lg p-1.5 bg-white">
+      ${existingFileUrl?`<div class="text-[11px] text-emerald-700 mt-1">Uploaded file exists: <a href="${esc(existingFileUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Open File</a></div>`:''}
+    </div>
+    <button type="button" onclick="saveWork('${safe(o.mobile)}','${sid}')" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-xs font-bold">Save Update</button>
+  </div>`;
+  return card(o,actions);
+}
+
+function orderStamp(o){let d=String(o.OrderDate||'').split('-');let t=String(o.OrderTime||'00:00').split(':');if(d.length!==3)return 0;return new Date(Number(d[2]),Number(d[1])-1,Number(d[0]),Number(t[0]||0),Number(t[1]||0)).getTime()||0}
+
+function renderAll(){
+  let activeAll=allActiveOrders(),mine=activeMine();
+  let completed=allCompletedOrders().filter(o=>isAssignedToMe(o));
+  let avail=activeAll.filter(o=>types.includes(String(o.JobType||'').trim())&&isUnassigned(o)&&!isCompleted(o));
+  avail.sort((a,b)=>{
+    let au=String(a.JobType||'').trim()==='Composing'&&String(a.Priority||'').trim().toLowerCase()==='urgent'&&String(a.Status||'').trim()==='Sent to Administrator';
+    let bu=String(b.JobType||'').trim()==='Composing'&&String(b.Priority||'').trim().toLowerCase()==='urgent'&&String(b.Status||'').trim()==='Sent to Administrator';
+    if(au!==bu)return au?-1:1;
+    if(au&&bu)return orderStamp(a)-orderStamp(b);
+    return orderStamp(b)-orderStamp(a);
+  });
+
+  if(mine.length===0){
+    $('currentAssignment').textContent='No active job';
+  }else if(mine.length===1){
+    $('currentAssignment').textContent=mine[0].id+' · '+(mine[0].Description||mine[0].JobType);
+  }else{
+    $('currentAssignment').textContent=`${mine.length} active jobs`;
+  }
+
+  $('availableList').innerHTML=avail.length
+    ? (!attendancePresent&&me.role==='deo'?'<div class="glass rounded-xl p-4 text-sm font-semibold text-amber-700">You must mark yourself Present (Status = true) before picking a job.</div>':'')
+      +avail.map(o=>card(o,`<button type="button" ${!attendancePresent&&me.role==='deo'?'disabled title="Mark attendance first"':''} onclick="pickJob('${safe(o.mobile)}','${safe(o.id)}')" class="mt-4 w-full rounded-xl ${attendancePresent||me.role!=='deo'?'bg-blue-600 hover:bg-blue-700':'bg-slate-300 cursor-not-allowed'} text-white py-2.5 text-xs font-bold">Pick This Job</button>`)).join('')
+    : '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">No eligible jobs available.</div>';
+
+  $('workingList').innerHTML=mine.length
+    ? mine.map(o=>workingCard(o)).join('')
+    : '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">You have no active assignment. Pick a job from Available Jobs.</div>';
+
+  $('completedList').innerHTML=completed.length
+    ? completed.map(o=>card(o)).join('')
+    : '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">No completed jobs yet.</div>';
+
+  let pct=Number(workerRecord.PaymentShare);if(!Number.isFinite(pct))pct=40;let total=0;
+  $('incomeList').innerHTML=completed.map(o=>{
+    let fee=Number(o.ProcessingFee||0),amount=fee*pct/100;total+=amount;
+    return `<div class="glass rounded-xl p-4 border border-white"><div class="text-xs text-slate-500">Order # ${esc(o.id)}</div><div class="font-bold mt-1">${esc(o.Description||o.JobType||'Completed order')}</div><div class="flex justify-between mt-3 text-xs"><span>${esc(o.CompleteDate||o.CompletedDate||'Date not recorded')}</span><b class="text-emerald-600">PKR ${amount.toFixed(2)}</b></div></div>`;
+  }).join('')||'<div class="text-sm text-slate-500">No completed jobs to calculate income.</div>';
+  $('incomeTotal').textContent=total.toFixed(2);
+}
+
+async function pickJob(mobile,id){
+  if(me.role==='deo'){
+    let attendance=await db.ref(`Users/${meMobile}/Status`).once('value');
+    attendancePresent=attendance.val()===true;
+    if(!attendancePresent){renderAll();alert('Please mark your attendance as Present before picking a job.');return}
+    if(activeMine().length>=1){alert('DEO can only pick one job at a time. Complete your current job before picking another.');return}
+  }
+
+  busy(true);
+  try{
+    const ref=db.ref(`Orders/Active/${mobile}/${id}`);
+    const snap=await ref.once('value');
+    const latestOrder=snap.val();
+    if(!latestOrder){
+      alert('This job is no longer available. Refresh and try again.');
+      return;
+    }
+    const latestWorker=String(latestOrder.Worker??'').trim().toLowerCase();
+    const alreadyTaken=latestWorker!==''&&latestWorker!=='not assigned'&&latestWorker!=='none'&&latestWorker!=='null';
+    const done=String(latestOrder.Status||'').trim().toLowerCase()==='completed';
+    if(alreadyTaken||done){
+      alert('Another operator picked this job first.');
+      await refreshData();
+      return;
+    }
+
+    const now=Date.now();
+    await ref.update({
+      Worker:meMobile,
+      Status:'Processing Started',
+      WorkerAssignedAt:now
+    });
+
+    const verifySnap=await ref.once('value');
+    const fresh=verifySnap.val();
+    if(!fresh||norm(fresh.Worker)!==norm(meMobile)){
+      throw new Error('Could not assign job. Please check database permissions or try again.');
+    }
+
+    await db.ref(`Workers/${meMobile}/Jobs/${id}`).update({
+      CustomerMobile:mobile,
+      OrderID:id,
+      JobType:fresh.JobType||latestOrder.JobType||'',
+      AssignedAt:now,
+      Status:'Processing Started'
+    });
+
+    await refreshData();
+    switchTab('working');
+  }catch(e){
+    alert(e.message||'Could not assign job.');
+  }finally{
+    busy(false);
+  }
+}
+
+function getOutputStoragePath(jobType,userMobile,orderId,fileName){
+  const cleanType=String(jobType||'').trim().toLowerCase();
+  const safeMobile=String(userMobile||'').trim()||'unknown';
+  const safeOrderId=String(orderId||'').trim()||'unknown';
+  const safeFileName=String(fileName||'output_file').replace(/[\\/#?%*:|"<>]/g,'_');
+  if(cleanType==='composing'||cleanType==='coposing'){
+    return `Output_Files/Composing/${safeMobile}/${safeOrderId}/${safeFileName}`;
+  }
+  if(cleanType==='online job apply'){
+    return `Output_Files/JobApply/${safeMobile}/${safeOrderId}/${safeFileName}`;
+  }
+  const fallbackFolder=(String(jobType||'General').trim()||'General').replace(/[^a-zA-Z0-9_-]/g,'_');
+  return `Output_Files/${fallbackFolder}/${safeMobile}/${safeOrderId}/${safeFileName}`;
+}
+
+async function saveWork(mobile,id){
+  const statusEl=$('status_'+id);
+  const fileEl=$('file_'+id);
+  const status=statusEl?statusEl.value:'Processing';
+  const file=fileEl&&fileEl.files?fileEl.files[0]:null;
+  const existingOrder=orders?.[mobile]?.[id]||{};
+  const existingFileUrl=String(existingOrder.FileURL||existingOrder.WorkerFileURL||'').trim();
+
+  if(status==='Completed'&&!file&&!existingFileUrl){
+    alert('You must upload a file before setting Status to Completed.');
+    return;
+  }
+
+  busy(true);
+  try{
+    const orderRef=db.ref(`Orders/Active/${mobile}/${id}`);
+    const workerJobRef=db.ref(`Workers/${meMobile}/Jobs/${id}`);
+    const nowTs=Date.now();
+
+    let downloadUrl=existingFileUrl;
+    if(file){
+      const storagePath=getOutputStoragePath(existingOrder.JobType,existingOrder.Mobile||mobile,existingOrder.OrderID||id,file.name);
+      const task=storage.ref(storagePath).put(file);
+      await task;
+      downloadUrl=await task.snapshot.ref.getDownloadURL();
+      await orderRef.update({
+        FileURL:downloadUrl,
+        WorkerFileURL:downloadUrl,
+        WorkerFileName:file.name,
+        WorkerUpdatedAt:nowTs
+      });
+      await workerJobRef.update({
+        FileURL:downloadUrl,
+        WorkerFileURL:downloadUrl,
+        WorkerFileName:file.name,
+        WorkerUpdatedAt:nowTs
+      });
+    }
+
+    if(status==='Completed'){
+      const completeDateStr=formatDDMMYYYY(new Date());
+      await orderRef.update({
+        CompleteDate:completeDateStr,
+        CompleteTimestamp:nowTs,
+        WorkerUpdatedAt:nowTs
+      });
+      await workerJobRef.update({
+        CompleteDate:completeDateStr,
+        CompleteTimestamp:nowTs,
+        WorkerUpdatedAt:nowTs
+      });
+      await orderRef.update({Status:'Completed'});
+      await workerJobRef.update({Status:'Completed'});
+      await db.ref(`Workers/${meMobile}/Attendance/${new Date().toISOString().slice(0,10)}/CompletedOrders/${id}`).set(true);
+    }else{
+      await orderRef.update({Status:status,WorkerUpdatedAt:nowTs});
+      await workerJobRef.update({Status:status,WorkerUpdatedAt:nowTs});
+    }
+
+    await refreshData();
+    alert('Order updated successfully.');
+  }catch(e){
+    alert(e.message||'Could not save update.');
+  }finally{
+    busy(false);
+  }
+}
+
+$('attendanceToggle').addEventListener('change',async e=>{
+  let value=e.target.checked;busy(true);
+  try{
+    await db.ref(`Users/${meMobile}/Status`).set(value);
+    attendancePresent=value;
+    let day=new Date().toISOString().slice(0,10),ref=db.ref(`Workers/${meMobile}/Attendance/${day}`);
+    if(value){
+      let start=Date.now();
+      await ref.update({Status:'Present',StartTime:start,LastUpdated:start});
+      await db.ref(`Workers/${meMobile}/Profile`).update({Mobile:meMobile,Name:me.name,AccountType:me.accountTypeLabel});
+    }else{
+      let end=Date.now(),daySnap=await ref.once('value'),dayData=daySnap.val()||{},start=Number(dayData.StartTime||0),session=Math.max(0,end-start),total=Number(dayData.TotalWorkingMilliseconds||0)+session;
+      await ref.update({Status:'Absent',EndTime:end,LastUpdated:end,LastSessionMilliseconds:session,TotalWorkingMilliseconds:total,TotalWorkingHours:Number((total/3600000).toFixed(4))});
+      await db.ref(`Workers/${meMobile}/Profile`).update({Mobile:meMobile,Name:me.name,AccountType:me.accountTypeLabel});
+    }
+    $('attendanceText').textContent=value?'Present · Working':'Absent · Not Working';
+    renderAll();
+  }catch(err){
+    e.target.checked=!value;alert(err.message);
+  }finally{
+    busy(false);
+  }
+});
+
+function switchTab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));$(id).classList.add('active');if(id==='income'||id==='completed'||id==='working'||id==='available')refreshData()}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
+document.querySelectorAll('.refresh').forEach(b=>b.addEventListener('click',refreshData));
+$('loginForm').addEventListener('submit',login);
+$('logout').addEventListener('click',async()=>{busy(true);try{await auth.signOut();me=null;meMobile='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''}finally{busy(false)}});
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function safe(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,'')}
+</script></body></html>
+```[cite: 1, 2, 5, 6]
