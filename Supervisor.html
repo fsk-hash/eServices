@@ -8,6 +8,7 @@
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-storage-compat.js"></script>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 *{box-sizing:border-box}
@@ -122,7 +123,11 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
               <span class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center font-bold">📦</span>
             </div>
             <div id="statOrders" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">0</div>
-            <div class="text-xs text-emerald-600 font-semibold mt-2">Click to view user folders →</div>
+            <div class="mt-2.5 flex flex-wrap items-center gap-2 text-xs font-bold">
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800">Active: <span id="statOrdersActive">0</span></span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Completed: <span id="statOrdersCompleted">0</span></span>
+            </div>
+            <div class="text-xs text-emerald-600 font-semibold mt-2.5">Click to view user folders →</div>
           </div>
 
           <div onclick="switchTab('feedbacks')" class="cursor-pointer glass border border-white rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition">
@@ -239,6 +244,61 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
   </div>
 </div>
 
+<!-- Upload User Files Modal -->
+<div id="uploadFilesModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="px-4 sm:px-6 py-4 bg-slate-900 text-white flex justify-between items-center gap-2">
+      <div class="min-w-0">
+        <h3 class="font-bold text-sm sm:text-base">Upload User Files</h3>
+        <p id="uploadTargetMeta" class="text-[11px] sm:text-xs text-slate-400 font-mono truncate"></p>
+      </div>
+      <button onclick="closeUploadFilesModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 shrink-0">&times;</button>
+    </div>
+
+    <div class="p-4 sm:p-6 overflow-y-auto space-y-4 flex-1">
+      <div class="rounded-xl bg-blue-50 border border-blue-200 p-3 text-xs text-blue-900">
+        <div><strong>Storage Path:</strong> <span id="uploadStoragePreview" class="font-mono"></span></div>
+        <div class="mt-1"><strong>Database Node:</strong> <span id="uploadDbPreview" class="font-mono"></span></div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-2">Tab Name Selection</label>
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 text-xs font-bold cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="tabNameMode" value="auto" checked onchange="toggleCustomTabInput()" class="accent-blue-600">
+            <span>Auto (<span id="autoNextTabLabel" class="text-blue-600 font-mono">Image1</span>)</span>
+          </label>
+          <label class="flex items-center gap-2 border border-slate-200 rounded-xl p-3 text-xs font-bold cursor-pointer hover:bg-slate-50">
+            <input type="radio" name="tabNameMode" value="other" onchange="toggleCustomTabInput()" class="accent-blue-600">
+            <span>Other (Custom Name)</span>
+          </label>
+        </div>
+
+        <div id="customTabNameBox" class="hidden mt-3">
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">Custom Tab Name (e.g. CNIC_Front, Degree1)</label>
+          <input id="customTabNameInput" placeholder="Enter custom tab name..." class="w-full border border-blue-300 rounded-xl px-3.5 py-2.5 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-700 mb-1.5">Select File(s) to Upload</label>
+        <input id="userFileInput" type="file" multiple class="w-full border border-slate-200 rounded-xl px-3 py-2 text-xs bg-slate-50 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
+        <p class="text-[11px] text-slate-400 mt-1">Multiple files selected with Auto ID will be saved sequentially as Image1, Image2, etc.</p>
+      </div>
+
+      <div id="existingUserUploadsList" class="border-t border-slate-100 pt-3">
+        <div class="text-[11px] font-bold text-slate-500 uppercase mb-2">Existing Saved Keys in UserUploads</div>
+        <div id="existingUserUploadsBadges" class="flex flex-wrap gap-1.5 text-xs"></div>
+      </div>
+    </div>
+
+    <div class="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border-t flex justify-end gap-2 sm:gap-3">
+      <button type="button" onclick="closeUploadFilesModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+      <button type="button" onclick="uploadUserFilesToFirebase()" class="px-4 sm:px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow">Upload Files</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",
@@ -248,15 +308,16 @@ const firebaseConfig = {
   storageBucket: "e-services-1801a.firebasestorage.app"
 };
 firebase.initializeApp(firebaseConfig);
-const db = firebase.database(), auth = firebase.auth();
+const db = firebase.database(), auth = firebase.auth(), storage = firebase.storage();
 
 let me = null, meMobile = '', isAdmin = false, busyCount = 0;
-let dbUsers = {}, dbOrders = {}, dbJobs = {}, dbFeedbacks = {};
+let dbUsers = {}, dbOrders = {}, dbJobs = {}, dbFeedbacks = {}, dbUserUploads = {};
 let allUserSchemaKeys = [];
 let currentOrderCat = 'active';
 let expandedFolders = new Set();
 let editingUserKey = null;
 let editingJobCtx = null;
+let uploadingUserMobile = null;
 
 const $ = id => document.getElementById(id);
 
@@ -299,6 +360,68 @@ function emails(m) {
   let a = [m + '@gmail.com'];
   if (m.startsWith('03') && m.length === 11) a.push('92' + m.slice(1) + '@gmail.com');
   return [...new Set(a)];
+}
+
+// Date Helpers: Keep DD-MM-YYYY format in DB while providing <input type="date"> picker in UI
+function isDateFieldName(name) {
+  const k = String(name || '').trim().toLowerCase();
+  return k === 'lastdate' || k === 'postdate' || k === 'dob' || k.endsWith('date') || k.includes('date');
+}
+
+function dmyToIso(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const parts = s.split('-');
+  if (parts.length === 3 && parts[0].length === 2 && parts[1].length === 2 && parts[2].length === 4) {
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+  return '';
+}
+
+function isoToDmy(val) {
+  const s = String(val || '').trim();
+  if (!s) return '';
+  if (/^\d{2}-\d{2}-\d{4}$/.test(s)) return s;
+  const parts = s.split('-');
+  if (parts.length === 3 && parts[0].length === 4 && parts[1].length === 2 && parts[2].length === 2) {
+    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  }
+  return s;
+}
+
+// UserUploads Helpers
+function getUserUploadsNodeData(mob) {
+  if (!dbUserUploads || typeof dbUserUploads !== 'object') return {};
+  const candidates = [String(mob || '').trim(), norm(mob)];
+  for (const k of candidates) {
+    if (k && dbUserUploads[k] && typeof dbUserUploads[k] === 'object') {
+      return dbUserUploads[k];
+    }
+  }
+  return {};
+}
+
+function getUserDownloadedFilesCount(mob) {
+  const nodeData = getUserUploadsNodeData(mob);
+  return Object.keys(nodeData).filter(k => nodeData[k] !== undefined && nodeData[k] !== null && String(nodeData[k]).trim() !== '').length;
+}
+
+function getNextAutoImageTabName(mob, extraUsedNames = []) {
+  const nodeData = getUserUploadsNodeData(mob);
+  const used = new Set([
+    ...Object.keys(nodeData).map(k => String(k).trim().toLowerCase()),
+    ...extraUsedNames.map(k => String(k).trim().toLowerCase())
+  ]);
+  let idx = 1;
+  while (used.has(`image${idx}`)) {
+    idx++;
+  }
+  return `Image${idx}`;
+}
+
+function sanitizeDbKey(name) {
+  return String(name || '').trim().replace(/[.#$[\]/]/g, '_');
 }
 
 // 1. AUTHENTICATION (Eligible: Supervisor OR Administrator)
@@ -378,16 +501,18 @@ $('logout').addEventListener('click', async () => {
 async function refreshAll() {
   busy(true, 'Loading Database Records...');
   try {
-    const [uSnap, oSnap, jSnap, fSnap] = await Promise.all([
+    const [uSnap, oSnap, jSnap, fSnap, upSnap] = await Promise.all([
       db.ref('Users').once('value'),
       db.ref('Orders').once('value'),
       db.ref('Jobs').once('value'),
-      db.ref('Feedbacks').once('value')
+      db.ref('Feedbacks').once('value'),
+      db.ref('UserUploads').once('value')
     ]);
     dbUsers = uSnap.val() || {};
     dbOrders = oSnap.val() || {};
     dbJobs = jSnap.val() || {};
     dbFeedbacks = fSnap.val() || {};
+    dbUserUploads = upSnap.val() || {};
 
     extractMaxUserFields();
     populateJobCategories();
@@ -490,8 +615,14 @@ function getFlattenedFeedbacks() {
 }
 
 function updateDashboardStats() {
+  const allOrders = getFlattenedOrders();
+  const activeCount = allOrders.filter(o => !isOrderCompleted(o)).length;
+  const completedCount = allOrders.filter(o => isOrderCompleted(o)).length;
+
   $('statUsers').textContent = Object.keys(dbUsers).length;
-  $('statOrders').textContent = getFlattenedOrders().length;
+  $('statOrders').textContent = allOrders.length;
+  $('statOrdersActive').textContent = activeCount;
+  $('statOrdersCompleted').textContent = completedCount;
   $('statFeedbacks').textContent = getFlattenedFeedbacks().length;
 }
 
@@ -557,6 +688,8 @@ function openUserModal(userKey) {
     const val = u[field] !== undefined && u[field] !== null ? u[field] : '';
     const isAccTypeField = field === 'AccountType';
     const lockedForSupervisor = isAccTypeField && !isAdmin;
+    const isDate = isDateFieldName(field);
+    const isoVal = isDate ? dmyToIso(val) : '';
 
     return `
       <div>
@@ -566,9 +699,11 @@ function openUserModal(userKey) {
         </label>
         <input
           name="${esc(field)}"
-          value="${esc(val)}"
+          type="${isDate ? 'date' : 'text'}"
+          data-date-field="${isDate ? '1' : '0'}"
+          value="${esc(isDate ? isoVal : val)}"
           ${lockedForSupervisor ? 'disabled' : ''}
-          placeholder="Enter ${esc(field)}..."
+          placeholder="${isDate ? '' : 'Enter ' + esc(field) + '...'}"
           class="w-full border ${lockedForSupervisor ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed' : 'border-slate-200 bg-white'} rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
         >
       </div>
@@ -593,6 +728,9 @@ async function saveUserChanges() {
   inputs.forEach(inp => {
     if (inp.disabled) return;
     let val = inp.value;
+    if (inp.dataset.dateField === '1') {
+      val = val ? isoToDmy(val) : '';
+    }
     if (inp.name === 'Status' && (val === 'true' || val === 'false')) {
       val = (val === 'true');
     }
@@ -613,7 +751,7 @@ async function saveUserChanges() {
   }
 }
 
-// 4. ORDERS RENDER
+// 4. ORDERS RENDER + USERUPLOADS COUNT & UPLOAD MODAL
 function setOrderCat(cat) {
   currentOrderCat = cat;
   $('btnOrderActive').className = cat === 'active'
@@ -689,6 +827,7 @@ function renderOrders() {
     const hasUrgent = userOrders.some(o => String(o.Priority || '').trim().toLowerCase() === 'urgent');
     const folderId = `${currentOrderCat}_${mob}`;
     const isOpen = expandedFolders.has(folderId);
+    const downloadedFilesCount = getUserDownloadedFilesCount(mob);
 
     const ordersHtml = userOrders.map((o, idx) => {
       const uid = `${mob}_${o.orderId}_${idx}`.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -735,10 +874,21 @@ function renderOrders() {
       `;
     }).join('');
 
+    const activeFolderExtras = currentOrderCat === 'active' ? `
+      <div class="mt-2 flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-800 text-[11px] font-bold">
+          📥 Downloaded / Uploaded Files in UserUploads: <span class="font-extrabold">${downloadedFilesCount}</span>
+        </span>
+        <button type="button" onclick="event.stopPropagation(); openUploadFilesModal('${esc(mob)}', '${esc(uName)}')" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold shadow-sm transition">
+          ⬆ Upload User Files
+        </button>
+      </div>
+    ` : '';
+
     return `
       <div class="glass border ${hasUrgent ? 'border-rose-300' : 'border-white'} rounded-2xl shadow-sm overflow-hidden">
-        <button onclick="toggleFolder('${esc(folderId)}')" class="w-full px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2 text-left hover:bg-slate-50/80 transition">
-          <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="px-4 sm:px-5 py-3.5 sm:py-4 flex items-center justify-between gap-2 hover:bg-slate-50/80 transition">
+          <button type="button" onclick="toggleFolder('${esc(folderId)}')" class="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1 text-left">
             <span class="text-xl sm:text-2xl shrink-0">${isOpen ? '📂' : '📁'}</span>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -747,16 +897,122 @@ function renderOrders() {
                 ${hasUrgent ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">URGENT INSIDE</span>' : ''}
               </div>
               <p class="text-[11px] sm:text-xs text-slate-500 mt-0.5">${userOrders.length} Order(s) in this folder</p>
+              ${activeFolderExtras}
             </div>
-          </div>
-          <span class="text-xs font-bold text-blue-600 shrink-0">${isOpen ? '▲' : '▼'} <span class="hidden sm:inline">${isOpen ? 'Collapse' : 'Open Folder'}</span></span>
-        </button>
+          </button>
+          <button type="button" onclick="toggleFolder('${esc(folderId)}')" class="text-xs font-bold text-blue-600 shrink-0 px-2 py-1">
+            ${isOpen ? '▲' : '▼'} <span class="hidden sm:inline">${isOpen ? 'Collapse' : 'Open Folder'}</span>
+          </button>
+        </div>
         <div class="${isOpen ? 'block' : 'hidden'} p-3 sm:p-5 pt-2 bg-slate-50/60 border-t border-slate-100 space-y-3">
           ${ordersHtml}
         </div>
       </div>
     `;
   }).join('');
+}
+
+function openUploadFilesModal(mob, uName) {
+  uploadingUserMobile = mob;
+  const nextAuto = getNextAutoImageTabName(mob);
+  const nodeData = getUserUploadsNodeData(mob);
+  const existingKeys = Object.keys(nodeData);
+
+  $('uploadTargetMeta').textContent = `User: ${uName} (${mob})`;
+  $('uploadStoragePreview').textContent = `/UserUploads/${mob}/...`;
+  $('uploadDbPreview').textContent = `UserUploads/${mob}/...`;
+  $('autoNextTabLabel').textContent = nextAuto;
+  $('customTabNameInput').value = '';
+  $('userFileInput').value = '';
+
+  const autoRadio = document.querySelector('input[name="tabNameMode"][value="auto"]');
+  if (autoRadio) autoRadio.checked = true;
+  $('customTabNameBox').classList.add('hidden');
+
+  $('existingUserUploadsBadges').innerHTML = existingKeys.length
+    ? existingKeys.map(k => `<span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 font-mono text-[11px] text-slate-700">${esc(k)}</span>`).join('')
+    : '<span class="text-xs text-slate-400">No files currently saved under this user in UserUploads.</span>';
+
+  $('uploadFilesModal').classList.remove('hidden');
+  $('uploadFilesModal').classList.add('flex');
+}
+
+function closeUploadFilesModal() {
+  $('uploadFilesModal').classList.add('hidden');
+  $('uploadFilesModal').classList.remove('flex');
+  uploadingUserMobile = null;
+}
+
+function toggleCustomTabInput() {
+  const mode = document.querySelector('input[name="tabNameMode"]:checked')?.value || 'auto';
+  if (mode === 'other') {
+    $('customTabNameBox').classList.remove('hidden');
+    $('customTabNameInput').focus();
+  } else {
+    $('customTabNameBox').classList.add('hidden');
+  }
+}
+
+async function uploadUserFilesToFirebase() {
+  if (!uploadingUserMobile) return;
+  const files = Array.from($('userFileInput').files || []);
+  if (!files.length) {
+    alert('براہ کرم اپلوڈ کرنے کے لیے کم از کم ایک فائل منتخب کریں۔');
+    return;
+  }
+
+  const mode = document.querySelector('input[name="tabNameMode"]:checked')?.value || 'auto';
+  const customRaw = $('customTabNameInput').value.trim();
+
+  if (mode === 'other' && !customRaw) {
+    alert('براہ کرم ٹیب کا نام درج کریں۔');
+    return;
+  }
+
+  const mob = uploadingUserMobile;
+  const assignedNames = [];
+  const dbUpdates = {};
+
+  busy(true, 'Uploading User Files to Firebase Storage...');
+  try {
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      let rawTabName = '';
+      if (mode === 'auto') {
+        rawTabName = getNextAutoImageTabName(mob, assignedNames);
+      } else {
+        rawTabName = files.length > 1 ? `${customRaw}${i + 1}` : customRaw;
+      }
+
+      const safeTabName = sanitizeDbKey(rawTabName);
+      if (!safeTabName) {
+        throw new Error('Invalid tab name provided.');
+      }
+      assignedNames.push(safeTabName);
+
+      const storagePath = `UserUploads/${mob}/${safeTabName}`;
+      const storageRef = storage.ref().child(storagePath);
+      const snapshot = await storageRef.put(file);
+      const downloadUrl = await snapshot.ref.getDownloadURL();
+
+      dbUpdates[safeTabName] = downloadUrl;
+    }
+
+    await db.ref(`UserUploads/${mob}`).update(dbUpdates);
+    dbUserUploads[mob] = {
+      ...(dbUserUploads[mob] && typeof dbUserUploads[mob] === 'object' ? dbUserUploads[mob] : {}),
+      ...dbUpdates
+    };
+
+    const uploadedSummary = assignedNames.join(', ');
+    closeUploadFilesModal();
+    renderOrders();
+    alert(`فائلز کامیابی سے اپلوڈ ہو گئیں (${uploadedSummary}) اور ایڈریس ڈیٹا بیس میں محفوظ کر دیا گیا ہے۔`);
+  } catch (err) {
+    alert('Upload failed: ' + err.message);
+  } finally {
+    busy(false);
+  }
 }
 
 function toggleFolder(folderId) {
@@ -839,6 +1095,8 @@ function renderJobs() {
 
   $('jobsList').innerHTML = entries.map(([jobId, j]) => {
     const expired = isJobExpired(j.LastDate);
+    const isoLastDate = dmyToIso(j.LastDate);
+
     return `
       <div class="glass border ${expired ? 'border-rose-400 bg-rose-50/40' : 'border-white'} rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
         <div>
@@ -868,7 +1126,7 @@ function renderJobs() {
         </div>
 
         <div class="mt-4 pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
-          <input id="jdate_${esc(jobId)}" value="${esc(j.LastDate || '')}" placeholder="DD-MM-YYYY" class="border border-slate-300 rounded-lg px-2.5 py-2 text-xs font-semibold flex-1 sm:flex-initial sm:w-28 outline-none focus:ring-2 focus:ring-blue-500">
+          <input id="jdate_${esc(jobId)}" type="date" value="${esc(isoLastDate)}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold flex-1 sm:flex-initial sm:w-36 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
           <button onclick="updateJobDate('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
             Update Date
           </button>
@@ -900,7 +1158,9 @@ function openJobModal(cat, jobId) {
     const val = j[field] !== undefined && j[field] !== null ? j[field] : '';
     const isResearcherField = field.toLowerCase() === 'researcher';
     const lockedForSupervisor = isResearcherField && !isAdmin;
-    const isLongText = String(val).length > 80 || ['Alert', 'Education', 'Experience'].includes(field);
+    const isDate = isDateFieldName(field);
+    const isoVal = isDate ? dmyToIso(val) : '';
+    const isLongText = !isDate && (String(val).length > 80 || ['Alert', 'Education', 'Experience'].includes(field));
 
     if (isLongText) {
       return `
@@ -928,9 +1188,11 @@ function openJobModal(cat, jobId) {
         </label>
         <input
           name="${esc(field)}"
-          value="${esc(val)}"
+          type="${isDate ? 'date' : 'text'}"
+          data-date-field="${isDate ? '1' : '0'}"
+          value="${esc(isDate ? isoVal : val)}"
           ${lockedForSupervisor ? 'disabled' : ''}
-          placeholder="Enter ${esc(field)}..."
+          placeholder="${isDate ? '' : 'Enter ' + esc(field) + '...'}"
           class="w-full border ${lockedForSupervisor ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed' : 'border-slate-200 bg-white'} rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
         >
       </div>
@@ -956,7 +1218,11 @@ async function saveJobChanges() {
 
   fields.forEach(el => {
     if (el.disabled) return; // Keeps Researcher untouched for Supervisor
-    updates[el.name] = el.value;
+    let val = el.value;
+    if (el.dataset && el.dataset.dateField === '1') {
+      val = val ? isoToDmy(val) : '';
+    }
+    updates[el.name] = val;
   });
 
   busy(true, 'Updating Job Record...');
@@ -974,9 +1240,10 @@ async function saveJobChanges() {
 }
 
 async function updateJobDate(cat, jobId) {
-  const newDate = $('jdate_' + jobId).value.trim();
+  const rawPickerVal = $('jdate_' + jobId).value.trim();
+  const newDate = isoToDmy(rawPickerVal);
   if (!/^\d{2}-\d{2}-\d{4}$/.test(newDate)) {
-    alert('براہ کرم تاریخ درست فارمیٹ (DD-MM-YYYY) میں درج کریں، مثلاً 30-12-2026');
+    alert('براہ کرم ڈیٹ پکر سے درست تاریخ منتخب کریں۔');
     return;
   }
   busy(true, 'Updating Job Last Date...');
