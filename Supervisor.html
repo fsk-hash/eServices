@@ -89,6 +89,7 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
       <button class="tab" data-tab="orders">📦 <span>Orders</span></button>
       <button class="tab" data-tab="jobs">💼 <span>Jobs</span></button>
       <button class="tab" data-tab="feedbacks">💬 <span>Feedbacks</span></button>
+      <button class="tab" data-tab="password_recovery">🔐 <span>Password Recovery</span></button>
       
       <div class="mt-auto rounded-xl bg-slate-50 border border-slate-100 p-3 text-xs text-slate-500">
         <div class="font-bold text-slate-700 mb-1">Active Session</div>
@@ -107,7 +108,7 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
           <p class="text-xs sm:text-sm text-slate-500 mt-1">Real-time statistics from E-Services Database.</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 mb-6">
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 sm:gap-5 mb-6">
           <div onclick="switchTab('users')" class="cursor-pointer glass border border-white rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition">
             <div class="flex justify-between items-center">
               <span class="text-xs text-slate-500 font-bold uppercase">Total Users</span>
@@ -137,6 +138,15 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
             </div>
             <div id="statFeedbacks" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">0</div>
             <div class="text-xs text-purple-600 font-semibold mt-2">Click to view feedbacks →</div>
+          </div>
+
+          <div onclick="switchTab('password_recovery')" class="cursor-pointer glass border border-white rounded-2xl p-5 sm:p-6 shadow-sm hover:shadow-md transition">
+            <div class="flex justify-between items-center">
+              <span class="text-xs text-slate-500 font-bold uppercase">Password Requests</span>
+              <span class="w-9 h-9 rounded-xl bg-indigo-100 text-indigo-600 flex items-center justify-center font-bold">🔐</span>
+            </div>
+            <div id="statPassRec" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-3">0</div>
+            <div class="text-xs text-indigo-600 font-semibold mt-2">Click to view recovery requests →</div>
           </div>
         </div>
       </section>
@@ -202,6 +212,22 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
         </div>
 
         <div id="feedbacksList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </section>
+
+      <!-- 6. PASSWORD RECOVERY PANEL -->
+      <section id="password_recovery" class="panel">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold">Password Recovery Requests</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">User password recovery requests matched from <span class="font-mono text-blue-700 font-semibold">Password_Rec</span> & <span class="font-mono text-blue-700 font-semibold">Users</span> nodes.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <input id="searchPassRec" oninput="renderPasswordRecovery()" placeholder="Search mobile, user name, or password..." class="w-full sm:w-72 bg-white border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+            <span id="passRecCountBadge" class="px-3 py-1.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">0 Requests</span>
+          </div>
+        </div>
+
+        <div id="passwordRecoveryList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
       </section>
 
     </main>
@@ -299,6 +325,11 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
   </div>
 </div>
 
+<!-- Copy Toast Notification -->
+<div id="copyToast" class="fixed bottom-5 right-5 z-[120] hidden bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl border border-slate-700">
+  Copied to clipboard!
+</div>
+
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",
@@ -311,15 +342,97 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database(), auth = firebase.auth(), storage = firebase.storage();
 
 let me = null, meMobile = '', isAdmin = false, busyCount = 0;
-let dbUsers = {}, dbOrders = {}, dbJobs = {}, dbFeedbacks = {}, dbUserUploads = {};
+let dbUsers = {}, dbOrders = {}, dbJobs = {}, dbFeedbacks = {}, dbUserUploads = {}, dbPasswordRec = {};
+let passwordReqStore = [];
 let allUserSchemaKeys = [];
 let currentOrderCat = 'active';
 let expandedFolders = new Set();
 let editingUserKey = null;
 let editingJobCtx = null;
 let uploadingUserMobile = null;
+let toastTimer = null;
 
 const $ = id => document.getElementById(id);
+
+function showToast(msg) {
+  const el = $('copyToast');
+  el.textContent = msg;
+  el.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.add('hidden');
+  }, 2400);
+}
+
+function fallbackCopyText(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.top = '0';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.focus();
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try {
+    ok = document.execCommand('copy');
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function copyTextValue(val, label = 'Value', btnEl = null) {
+  const text = String(val ?? '');
+  if (!text) {
+    showToast(`${label} دستیاب نہیں ہے`);
+    return;
+  }
+  let copied = false;
+  if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      copied = true;
+    } catch {
+      copied = fallbackCopyText(text);
+    }
+  } else {
+    copied = fallbackCopyText(text);
+  }
+
+  if (copied) {
+    showToast(`${label} کلپ بورڈ میں کاپی ہو گیا`);
+    if (btnEl) {
+      const origHtml = btnEl.dataset.origHtml || btnEl.innerHTML;
+      btnEl.dataset.origHtml = origHtml;
+      btnEl.innerHTML = '✓ Copied!';
+      btnEl.classList.remove('bg-blue-600', 'hover:bg-blue-700');
+      btnEl.classList.add('bg-emerald-600', 'hover:bg-emerald-700');
+      setTimeout(() => {
+        btnEl.innerHTML = origHtml;
+        btnEl.classList.remove('bg-emerald-600', 'hover:bg-emerald-700');
+        btnEl.classList.add('bg-blue-600', 'hover:bg-blue-700');
+      }, 1500);
+    }
+  } else {
+    window.prompt('کلپ بورڈ میں کاپی کرنے کے لیے ٹیکسٹ سلیکٹ کریں:', text);
+  }
+}
+
+function copyPasswordRecoveryMessageByIndex(idx, btnEl = null) {
+  const item = passwordReqStore[idx];
+  if (!item) {
+    showToast('ریکوری ریکارڈ نہیں ملا');
+    return;
+  }
+  const mobStr = String(item.mobile ?? '').trim() || '—';
+  const passStr = String(item.hasPassword ? item.password : '').trim() || '—';
+  const msg = `السلام علیکم! eServices (Smart Shop) موبائل ایپ استعمال کرنے کا شکریہ۔ آپ کی طرف سے ہمیں پاسپورڈ ریکوری کی ریکوئسٹ موصول ہوئی ہے۔ آپ کا موبائل نمبر ${mobStr} اور پاسورڈ ${passStr} ہے۔ پاسورڈ انٹر کرتے ہوئے کیپیٹل اور سمال لیٹرز کا خیال رکھیں۔ کسی بھی پریشانی کی صورت میں ای سروسز کے اسی واٹس ایپ نمبر پر میسج کریں۔ شکریہ۔`;
+  copyTextValue(msg, 'Password Message', btnEl);
+}
 
 function toggleSidebar() {
   const sb = $('sidebar');
@@ -349,7 +462,7 @@ function esc(v) {
 }
 
 function norm(v) {
-  let x = (v || '').trim().replace(/[\s-]/g, '');
+  let x = String(v ?? '').trim().replace(/[\s-]/g, '');
   if (x.startsWith('+92')) x = '0' + x.slice(3);
   else if (x.startsWith('92') && x.length === 12) x = '0' + x.slice(2);
   else if (x.length === 10 && x.startsWith('3')) x = '0' + x;
@@ -501,18 +614,20 @@ $('logout').addEventListener('click', async () => {
 async function refreshAll() {
   busy(true, 'Loading Database Records...');
   try {
-    const [uSnap, oSnap, jSnap, fSnap, upSnap] = await Promise.all([
+    const [uSnap, oSnap, jSnap, fSnap, upSnap, prSnap] = await Promise.all([
       db.ref('Users').once('value'),
       db.ref('Orders').once('value'),
       db.ref('Jobs').once('value'),
       db.ref('Feedbacks').once('value'),
-      db.ref('UserUploads').once('value')
+      db.ref('UserUploads').once('value'),
+      db.ref('Password_Rec').once('value')
     ]);
     dbUsers = uSnap.val() || {};
     dbOrders = oSnap.val() || {};
     dbJobs = jSnap.val() || {};
     dbFeedbacks = fSnap.val() || {};
     dbUserUploads = upSnap.val() || {};
+    dbPasswordRec = prSnap.val() || {};
 
     extractMaxUserFields();
     populateJobCategories();
@@ -521,6 +636,7 @@ async function refreshAll() {
     renderOrders();
     renderJobs();
     renderFeedbacks();
+    renderPasswordRecovery();
   } catch (err) {
     alert('Error loading data: ' + err.message);
   } finally {
@@ -614,6 +730,78 @@ function getFlattenedFeedbacks() {
   return list;
 }
 
+// Password Recovery Helpers
+function findUserRecordByMobileKey(mobileKey) {
+  if (!dbUsers || typeof dbUsers !== 'object') return null;
+  const raw = String(mobileKey ?? '').trim();
+  const normalized = norm(raw);
+  const withoutZero = normalized.startsWith('0') ? normalized.slice(1) : normalized;
+  const plus92 = withoutZero ? '+92' + withoutZero : '';
+
+  const candidates = [raw, normalized, withoutZero, plus92].filter(Boolean);
+  for (const c of candidates) {
+    if (dbUsers[c] && typeof dbUsers[c] === 'object') {
+      return dbUsers[c];
+    }
+  }
+
+  for (const u of Object.values(dbUsers)) {
+    if (u && typeof u === 'object') {
+      const uMobNorm = norm(u.Mobile || '');
+      if (uMobNorm && uMobNorm === normalized) {
+        return u;
+      }
+    }
+  }
+  return null;
+}
+
+function parsePasswordSentValue(val) {
+  if (val === true) return true;
+  if (val === false || val === undefined || val === null) return false;
+  const s = String(val).trim().toLowerCase();
+  return s === 'true' || s === 'yes' || s === '1';
+}
+
+function getFlattenedPasswordRequests() {
+  const list = [];
+  if (!dbPasswordRec || typeof dbPasswordRec !== 'object') return list;
+
+  Object.entries(dbPasswordRec).forEach(([mobileNodeKey, reqMap]) => {
+    if (!reqMap || typeof reqMap !== 'object') return;
+    const matchedUser = findUserRecordByMobileKey(mobileNodeKey);
+    const displayMobile = matchedUser?.Mobile ? String(matchedUser.Mobile) : String(mobileNodeKey);
+    const displayPassword = matchedUser?.Password !== undefined && matchedUser?.Password !== null
+      ? String(matchedUser.Password)
+      : 'Not Found';
+    const userName = matchedUser?.UserName || matchedUser?.Name || '';
+
+    Object.entries(reqMap).forEach(([reqId, reqObj]) => {
+      if (!reqObj || typeof reqObj !== 'object') return;
+      const hasPasswordSentField = Object.prototype.hasOwnProperty.call(reqObj, 'PasswordSent') && reqObj.PasswordSent !== undefined && reqObj.PasswordSent !== null;
+      const isSent = hasPasswordSentField ? parsePasswordSentValue(reqObj.PasswordSent) : false;
+
+      list.push({
+        mobileNodeKey,
+        reqId,
+        dbPath: `Password_Rec/${mobileNodeKey}/${reqId}`,
+        mobile: displayMobile,
+        password: displayPassword,
+        hasPassword: matchedUser?.Password !== undefined && matchedUser?.Password !== null,
+        userName,
+        isSent,
+        date: reqObj.Date || '',
+        time: reqObj.Time || '',
+        replyVia: reqObj.ReplyVia || '',
+        details: reqObj.Details || '',
+        accountNum: reqObj.AccountNum || ''
+      });
+    });
+  });
+
+  return list;
+}
+
 function updateDashboardStats() {
   const allOrders = getFlattenedOrders();
   const activeCount = allOrders.filter(o => !isOrderCompleted(o)).length;
@@ -624,6 +812,7 @@ function updateDashboardStats() {
   $('statOrdersActive').textContent = activeCount;
   $('statOrdersCompleted').textContent = completedCount;
   $('statFeedbacks').textContent = getFlattenedFeedbacks().length;
+  $('statPassRec').textContent = getFlattenedPasswordRequests().length;
 }
 
 // 3. USERS RENDER & EDIT MODAL
@@ -742,6 +931,7 @@ async function saveUserChanges() {
     await db.ref('Users/' + editingUserKey).update(updates);
     dbUsers[editingUserKey] = { ...dbUsers[editingUserKey], ...updates };
     renderUsers();
+    renderPasswordRecovery();
     closeUserModal();
     alert('User profile updated successfully!');
   } catch (err) {
@@ -1301,6 +1491,125 @@ function renderFeedbacks() {
       </div>
     `;
   }).join('');
+}
+
+// 7. PASSWORD RECOVERY RENDER & UPDATE
+function renderPasswordRecovery() {
+  const q = ($('searchPassRec')?.value || '').trim().toLowerCase();
+  const allReqs = getFlattenedPasswordRequests();
+
+  const filtered = allReqs.filter(item => {
+    if (!q) return true;
+    return (
+      String(item.mobile).toLowerCase().includes(q) ||
+      String(item.mobileNodeKey).toLowerCase().includes(q) ||
+      String(item.password).toLowerCase().includes(q) ||
+      String(item.userName).toLowerCase().includes(q) ||
+      String(item.replyVia).toLowerCase().includes(q) ||
+      String(item.details).toLowerCase().includes(q)
+    );
+  });
+
+  passwordReqStore = filtered;
+
+  if ($('passRecCountBadge')) {
+    $('passRecCountBadge').textContent = `${filtered.length} Requests`;
+  }
+
+  if (!filtered.length) {
+    $('passwordRecoveryList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No password recovery requests found.</div>';
+    return;
+  }
+
+  $('passwordRecoveryList').innerHTML = filtered.map((item, idx) => {
+    const uid = `pr_${idx}_${item.mobileNodeKey}_${item.reqId}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const currentLabel = item.isSent ? 'Yes' : 'No';
+
+    return `
+      <div class="glass border border-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition">
+        <div class="space-y-3">
+          <div class="flex justify-between items-start gap-2">
+            <div class="min-w-0">
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono">#${esc(item.reqId)}</span>
+              <h3 class="font-bold text-sm text-slate-900 mt-1 truncate">${esc(item.userName || 'User Account')}</h3>
+            </div>
+            <span id="badge_${uid}" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${item.isSent ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              Sent: ${currentLabel}
+            </span>
+          </div>
+
+          <!-- Mobile Number Display -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Mobile Number</span>
+            <span id="mobVal_${uid}" class="text-xs sm:text-sm font-mono font-bold text-slate-900 break-all">${esc(item.mobile)}</span>
+          </div>
+
+          <!-- Password from Users Node Display -->
+          <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+            <span class="text-[10px] font-bold uppercase text-slate-400 block">Password (Users Node)</span>
+            <span id="passVal_${uid}" class="text-xs sm:text-sm font-mono font-bold ${item.hasPassword ? 'text-emerald-700' : 'text-rose-600'} break-all">${esc(item.password)}</span>
+          </div>
+
+          <!-- Single Password Message Copy Button Below Mobile & Password -->
+          <button type="button" onclick="copyPasswordRecoveryMessageByIndex(${idx}, this)" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+            <span>📩 Password Message</span>
+          </button>
+
+          ${(item.date || item.time || item.replyVia || item.details) ? `
+            <div class="text-[11px] text-slate-500 bg-white/70 rounded-xl p-2.5 border border-slate-100 space-y-1">
+              ${(item.date || item.time) ? `<div><strong class="text-slate-700">Requested:</strong> ${esc(item.date)} ${esc(item.time)}</div>` : ''}
+              ${item.replyVia ? `<div><strong class="text-slate-700">Reply Via:</strong> ${esc(item.replyVia)}</div>` : ''}
+              ${item.details ? `<div class="break-words"><strong class="text-slate-700">Details:</strong> ${esc(item.details)}</div>` : ''}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Password Sent Dropdown (Default No if missing) + Update Button -->
+        <div class="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-1 min-w-[160px]">
+            <label for="sentSel_${uid}" class="text-xs font-bold text-slate-700 shrink-0">Password Sent:</label>
+            <select id="sentSel_${uid}" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-indigo-500 flex-1">
+              <option value="No" ${!item.isSent ? 'selected' : ''}>No</option>
+              <option value="Yes" ${item.isSent ? 'selected' : ''}>Yes</option>
+            </select>
+          </div>
+          <button type="button" onclick="updatePasswordSentStatusByIndex(${idx}, '${uid}')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition cursor-pointer">
+            Update
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+async function updatePasswordSentStatusByIndex(idx, uid) {
+  const item = passwordReqStore[idx];
+  const sel = $('sentSel_' + uid);
+  if (!item || !sel) return;
+  const chosen = sel.value; // 'Yes' or 'No'
+  const boolVal = chosen === 'Yes';
+
+  busy(true, 'Updating PasswordSent Status...');
+  try {
+    await db.ref(`Password_Rec/${item.mobileNodeKey}/${item.reqId}/PasswordSent`).set(boolVal);
+
+    if (!dbPasswordRec[item.mobileNodeKey]) dbPasswordRec[item.mobileNodeKey] = {};
+    if (!dbPasswordRec[item.mobileNodeKey][item.reqId]) dbPasswordRec[item.mobileNodeKey][item.reqId] = {};
+    dbPasswordRec[item.mobileNodeKey][item.reqId].PasswordSent = boolVal;
+    item.isSent = boolVal;
+
+    const badge = $('badge_' + uid);
+    if (badge) {
+      badge.textContent = `Sent: ${chosen}`;
+      badge.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${boolVal ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
+    }
+
+    showToast(`PasswordSent updated to ${boolVal ? 'true (Yes)' : 'false (No)'}`);
+  } catch (err) {
+    alert('Error updating PasswordSent: ' + err.message);
+  } finally {
+    busy(false);
+  }
 }
 
 // TAB SWITCHING
