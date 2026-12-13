@@ -11,15 +11,46 @@
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 *{box-sizing:border-box}body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8fafc,#eef2ff);height:100vh;overflow:hidden}
-.glass{background:rgba(255,255,255,.92);backdrop-filter:blur(12px)}.tab{display:flex;align-items:center;gap:12px;width:100%;padding:13px 16px;border-radius:12px;color:#64748b;font-size:13px;font-weight:600;text-align:left}.tab.active{background:#1e293b;color:white;box-shadow:0 6px 18px #0f172a22}.panel{display:none}.panel.active{display:block}
+.glass{background:rgba(255,255,255,.92);backdrop-filter:blur(12px)}.tab{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:11px;color:#64748b;font-size:13px;font-weight:600;text-align:left}.tab.active{background:#1e293b;color:white;box-shadow:0 6px 18px #0f172a22}.panel{display:none}.panel.active{display:block}
+.admin-tab-content{display:none}.admin-tab-content.active{display:flex;flex-direction:column;flex-grow:1}
 #busy{position:fixed;inset:0;z-index:100;background:#0f172ad9;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;color:white;text-align:center}
 .orbit{width:76px;height:76px;border:4px solid #334155;border-top-color:#60a5fa;border-right-color:#34d399;border-radius:50%;animation:spin 1s linear infinite;margin:auto}.orbit:after{content:"";display:block;width:35px;height:35px;border:3px solid #475569;border-bottom-color:#c084fc;border-radius:50%;margin:16px;animation:spin 1.4s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}.shine{height:3px;background:linear-gradient(90deg,transparent,#60a5fa,#34d399,#c084fc,transparent);background-size:200% 100%;animation:shine 1.5s linear infinite}@keyframes shine{to{background-position:200% 0}}
-.switch{position:relative;width:48px;height:26px;display:inline-block}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:30px;transition:.25s;cursor:pointer}.slider:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:white;border-radius:50%;transition:.25s;box-shadow:0 1px 4px #0002}.switch input:checked+.slider{background:#10b981}.switch input:checked+.slider:before{transform:translateX(22px)}
+.switch{position:relative;width:44px;height:24px;display:inline-block}.switch input{opacity:0;width:0;height:0}.slider{position:absolute;inset:0;background:#cbd5e1;border-radius:30px;transition:.25s;cursor:pointer}.slider:before{content:"";position:absolute;width:18px;height:18px;left:3px;top:3px;background:white;border-radius:50%;transition:.25s;box-shadow:0 1px 4px #0002}.switch input:checked+.slider{background:#10b981}.switch input:checked+.slider:before{transform:translateX(20px)}
+.sm-switch{position:relative;display:inline-block;width:38px;height:20px}.sm-switch input{opacity:0;width:0;height:0}.sm-slider{position:absolute;cursor:pointer;inset:0;background-color:#cbd5e1;transition:.3s;border-radius:20px}.sm-slider:before{position:absolute;content:"";height:14px;width:14px;left:3px;bottom:3px;background-color:white;transition:.3s;border-radius:50%}input:checked+.sm-slider{background-color:#10b981}input:checked+.sm-slider:before{transform:translateX(18px)}
 </style>
 </head>
 <body class="text-slate-800">
 <div id="busy"><div><div class="orbit"></div><div class="mt-6 text-lg font-bold tracking-wide">Processing... Please Wait</div><div class="text-sm text-slate-300 mt-2">Securely communicating with E-Services</div><div class="shine mt-6 rounded-full"></div></div></div>
+
+<!-- Expiry Modal for Jobs Update Panels -->
+<div id="expiryModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+  <div class="bg-white rounded-xl shadow-2xl border border-rose-200 p-4 max-w-md w-full text-center">
+    <div class="bg-rose-100 text-rose-600 w-10 h-10 rounded-full flex items-center justify-center text-lg mx-auto mb-2 font-bold">⚠️</div>
+    <h2 class="text-sm font-bold text-slate-900 mb-1">Job Application Date Expired!</h2>
+    <p id="expiryMessage" class="text-xs text-slate-600 mb-3 px-1 leading-relaxed">
+      The deadline for Job ID <span class="font-bold text-rose-600 font-mono" id="expJobId">---</span> (<span class="font-bold text-slate-800" id="expJobTitle">---</span>) has passed. Please edit the date or delete this job.
+    </p>
+    <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 mb-3">
+      <label class="block text-[11px] font-bold text-slate-500 text-left mb-1 uppercase tracking-wide">Select New Last Date:</label>
+      <div class="flex gap-2">
+        <input type="date" id="newExpiryDate" class="flex-grow px-2.5 py-1 border border-slate-300 rounded-md text-xs font-semibold outline-none focus:ring-1 focus:ring-blue-500">
+        <button type="button" onclick="updateExpiredJobDate()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3 py-1 rounded-md transition shadow-sm">Update Date</button>
+      </div>
+    </div>
+    <div class="flex gap-2 justify-between">
+      <button type="button" onclick="deleteExpiredJob()" class="bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-600 font-semibold py-1 px-3 rounded-lg text-xs transition">Delete Job</button>
+      <button type="button" onclick="closeExpiryModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg text-xs transition">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Live Notification for Jobs Update Panels -->
+<div id="customNotification" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-emerald-600 text-white px-5 py-2 rounded-xl shadow-2xl font-semibold text-xs tracking-wide z-50 flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
+  <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+  Job is Live Now
+</div>
+
 <div id="login" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
  <div class="glass rounded-3xl shadow-2xl w-full max-w-md p-8">
   <div class="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-700 text-white flex items-center justify-center text-xl font-extrabold mx-auto">ES</div>
@@ -28,43 +59,359 @@
   <p id="loginError" class="text-rose-600 text-xs text-center mt-4"></p>
  </div>
 </div>
+
 <div id="app" class="hidden h-screen flex flex-col">
-<header class="h-[68px] bg-slate-900 text-white flex items-center justify-between px-5 shrink-0 shadow-lg">
- <div class="flex items-center gap-3"><div class="bg-blue-600 rounded-lg px-3 py-2 font-extrabold">E-Services</div><div><div class="font-bold text-sm">Data Entry Workspace</div><div class="text-[10px] text-slate-400">Operations Portal</div></div></div>
- <div class="flex items-center gap-4"><div class="text-right hidden sm:block"><div id="headName" class="text-sm font-semibold">—</div><div id="headRole" class="text-[11px] text-emerald-300">—</div></div><button id="logout" class="text-xs bg-slate-700 hover:bg-rose-600 rounded-lg px-3 py-2 font-semibold">Log Out</button></div>
+<header class="h-[60px] bg-slate-900 text-white flex items-center justify-between px-4 shrink-0 shadow-lg">
+ <div class="flex items-center gap-2.5"><div class="bg-blue-600 rounded-lg px-2.5 py-1.5 font-extrabold text-sm">E-Services</div><div><div class="font-bold text-sm leading-tight">Data Entry Workspace</div><div class="text-[10px] text-slate-400">Operations Portal</div></div></div>
+ <div class="flex items-center gap-3"><div class="text-right hidden sm:block"><div id="headName" class="text-xs font-semibold">—</div><div id="headRole" class="text-[10px] text-emerald-300">—</div></div><button id="logout" class="text-xs bg-slate-700 hover:bg-rose-600 rounded-lg px-3 py-1.5 font-semibold">Log Out</button></div>
 </header>
 <div class="flex flex-1 min-h-0">
-<aside class="w-60 bg-white border-r border-slate-200 p-4 flex flex-col shrink-0"><div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold px-3 mb-3">Workspace</div>
+<aside class="w-60 bg-white border-r border-slate-200 p-3 flex flex-col shrink-0">
+<div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold px-3 mb-2">Workspace</div>
 <button class="tab active" data-tab="dashboard">▦ <span>Dashboard</span></button>
-<button class="tab" data-tab="available">◉ <span>Available Jobs</span></button>
+<button class="tab" data-tab="jobs-admin">⚙ <span>Jobs Update Panels</span></button>
+<button class="tab" data-tab="available">◉ <span>Active Orders</span></button>
 <button class="tab" data-tab="working">◷ <span>Working On</span></button>
 <button class="tab" data-tab="completed">✓ <span>Completed Jobs</span></button>
 <button class="tab" data-tab="income">৳ <span>My Income</span></button>
-<div class="mt-auto rounded-xl bg-slate-50 p-3 text-xs text-slate-500"><div class="font-bold text-slate-700 mb-1">Signed in securely</div><div id="sideMobile"></div></div></aside>
-<main class="flex-1 overflow-auto p-5 md:p-7">
+<div class="mt-auto rounded-xl bg-slate-50 p-2.5 text-xs text-slate-500"><div class="font-bold text-slate-700 mb-0.5">Signed in securely</div><div id="sideMobile"></div></div>
+</aside>
+
+<main class="flex-1 overflow-auto p-3 md:p-4">
 <section id="dashboard" class="panel active">
- <div class="mb-6"><p class="text-xs font-bold uppercase tracking-wider text-blue-600">Overview</p><h2 class="text-2xl font-extrabold mt-1">Welcome, <span id="welcomeName">Operator</span></h2><p class="text-sm text-slate-500 mt-1">Your workspace is ready.</p></div>
- <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-4 mb-6"><div class="glass border border-white rounded-2xl p-5 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Account Type</div><div id="roleCard" class="text-lg font-bold mt-2">—</div></div>
- <div id="attendanceCard" class="glass border border-white rounded-2xl p-5 shadow-sm hidden"><div class="flex justify-between items-center"><div><div class="text-xs text-slate-500 font-semibold">Attendance Status</div><div id="attendanceText" class="font-bold mt-2">Not Working</div></div><label class="switch"><input id="attendanceToggle" type="checkbox"><span class="slider"></span></label></div><p class="text-xs text-slate-400 mt-3">Switch on when you start working; switch off when you finish.</p></div>
- <div class="glass border border-white rounded-2xl p-5 shadow-sm"><div class="text-xs text-slate-500 font-semibold">Current Assignment</div><div id="currentAssignment" class="font-bold mt-2">No active job</div></div></div>
- <div class="glass rounded-2xl border border-white p-6"><h3 class="font-bold">Dashboard</h3><p class="text-sm text-slate-500 mt-2">Additional dashboard features will be configured later.</p></div>
+ <div class="mb-3"><p class="text-[11px] font-bold uppercase tracking-wider text-blue-600">Overview</p><h2 class="text-xl font-extrabold leading-tight">Welcome, <span id="welcomeName">Operator</span></h2><p class="text-xs text-slate-500">Your workspace is ready.</p></div>
+ <div class="grid sm:grid-cols-2 xl:grid-cols-3 gap-2.5 mb-3">
+  <div class="glass border border-white rounded-xl p-3 shadow-sm"><div class="text-[11px] text-slate-500 font-semibold">Account Type</div><div id="roleCard" class="text-base font-bold mt-1">—</div></div>
+  <div id="attendanceCard" class="glass border border-white rounded-xl p-3 shadow-sm hidden"><div class="flex justify-between items-center"><div><div class="text-[11px] text-slate-500 font-semibold">Attendance Status</div><div id="attendanceText" class="text-sm font-bold mt-0.5">Not Working</div></div><label class="switch"><input id="attendanceToggle" type="checkbox"><span class="slider"></span></label></div><p class="text-[11px] text-slate-400 mt-1.5">Switch on when starting; off when finishing.</p></div>
+  <div class="glass border border-white rounded-xl p-3 shadow-sm"><div class="text-[11px] text-slate-500 font-semibold">Current Assignment</div><div id="currentAssignment" class="text-sm font-bold mt-1 truncate">No active job</div></div>
+ </div>
+ <div class="glass rounded-xl border border-white p-3.5"><h3 class="text-sm font-bold">Dashboard</h3><p class="text-xs text-slate-500 mt-1">Additional dashboard features will be configured later.</p></div>
 </section>
-<section id="available" class="panel"><div class="flex justify-between items-center mb-5"><div><h2 class="text-2xl font-extrabold">Available Jobs</h2><p class="text-sm text-slate-500 mt-1">Eligible unassigned orders</p></div><button class="refresh px-4 py-2 bg-white border rounded-lg text-xs font-bold">Refresh</button></div><div id="availableList" class="grid grid-cols-1 gap-4"></div></section>
-<section id="working" class="panel"><div class="mb-5"><h2 class="text-2xl font-extrabold">Working On</h2><p class="text-sm text-slate-500 mt-1">Your current assigned order(s)</p></div><div id="workingList" class="grid grid-cols-1 gap-4"></div></section>
-<section id="completed" class="panel"><div class="flex justify-between items-center mb-5"><h2 class="text-2xl font-extrabold">Completed Jobs</h2><button class="refresh px-4 py-2 bg-white border rounded-lg text-xs font-bold">Refresh</button></div><div id="completedList" class="grid lg:grid-cols-2 gap-4"></div></section>
-<section id="income" class="panel"><div class="flex justify-between items-center mb-5"><div><h2 class="text-2xl font-extrabold">My Income</h2><p class="text-sm text-slate-500 mt-1">Calculated from completed eligible orders</p></div><button class="refresh px-4 py-2 bg-white border rounded-lg text-xs font-bold">Refresh</button></div><div class="glass p-5 rounded-2xl mb-4"><div class="text-xs text-slate-500">Total Income (PKR)</div><div id="incomeTotal" class="text-3xl font-extrabold text-emerald-600 mt-1">0.00</div></div><div id="incomeList" class="grid lg:grid-cols-2 gap-4"></div></section>
-</main></div><footer class="bg-white border-t px-5 py-2 text-center text-[10px] text-slate-400">© 2026 E-Services Portal</footer></div>
+
+<section id="available" class="panel">
+ <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Active Orders</h2><p class="text-xs text-slate-500">Active unassigned orders from Orders/Active</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div id="availableList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+</section>
+
+<section id="working" class="panel">
+ <div class="mb-3"><h2 class="text-lg font-extrabold">Working On</h2><p class="text-xs text-slate-500">Your current assigned order(s)</p></div>
+ <div id="workingList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+</section>
+
+<section id="completed" class="panel">
+ <div class="flex justify-between items-center mb-3"><h2 class="text-lg font-extrabold">Completed Jobs</h2><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div id="completedList" class="grid md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+</section>
+
+<section id="income" class="panel">
+ <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">My Income</h2><p class="text-xs text-slate-500">Calculated from completed orders (Researcher &amp; Worker roles separated)</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div class="glass p-3.5 rounded-xl mb-3 flex flex-wrap items-center justify-between gap-2">
+  <div><div class="text-[11px] text-slate-500 font-semibold">Total Income (PKR)</div><div id="incomeTotal" class="text-2xl font-extrabold text-emerald-600">0.00</div></div>
+  <div class="flex gap-3 text-xs">
+   <div class="bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5"><span class="text-blue-700 font-semibold">Researcher:</span> <strong id="totalResearcherIncome" class="text-blue-900">0.00</strong></div>
+   <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5"><span class="text-emerald-700 font-semibold">Worker:</span> <strong id="totalWorkerIncome" class="text-emerald-900">0.00</strong></div>
+  </div>
+ </div>
+ <div id="incomeList" class="grid md:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
+</section>
+
+<!-- Jobs Update Panels Section -->
+<section id="jobs-admin" class="panel">
+  <div class="glass rounded-xl border border-white shadow-sm overflow-hidden flex flex-col">
+    <div class="bg-slate-900 text-white px-3 py-2 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="bg-blue-600 px-2 py-0.5 rounded font-bold text-[11px]">E-Services</span>
+        <h2 class="text-xs font-bold">Jobs Update Panels</h2>
+      </div>
+      <span class="inline-flex items-center gap-1 bg-emerald-950 text-emerald-400 text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-800">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Live Mode
+      </span>
+    </div>
+
+    <div class="bg-slate-100 border-b border-slate-200 px-3 py-1.5 flex items-center justify-between">
+      <div class="flex items-center gap-2 w-full max-w-md">
+        <label for="globalCategorySelect" class="text-xs font-bold text-slate-700 whitespace-nowrap">Job Category:</label>
+        <select id="globalCategorySelect" onchange="onCategoryChange()" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-md text-xs font-semibold text-slate-800 outline-none focus:ring-1 focus:ring-blue-500 shadow-sm">
+          <option value="Banking">Banking Jobs</option>
+          <option value="Federal">Federal Jobs</option>
+          <option value="GovtSector">Government Jobs</option>
+          <option value="Private">Private Jobs</option>
+        </select>
+      </div>
+    </div>
+
+    <nav class="bg-white border-b border-slate-200 w-full flex shrink-0">
+      <button type="button" onclick="switchAdminSubTab('add-job-tab', this)" class="admin-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition-all hover:bg-slate-50">
+        Add New Job
+      </button>
+      <button type="button" onclick="switchAdminSubTab('manage-jobs-tab', this)" class="admin-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50">
+        Manage Existing Jobs
+      </button>
+    </nav>
+
+    <div class="p-2.5">
+      <!-- Add/Edit Job Sub-Tab -->
+      <div id="add-job-tab" class="admin-tab-content active justify-center">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-4xl mx-auto p-3 w-full">
+          <div id="duplicateWarning" class="hidden mb-2 p-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-800 text-xs flex items-center justify-between">
+            <div>
+              <span class="font-bold">⚠️ خبردار (Duplicate Warning):</span>
+              <span id="duplicateWarningText">یہ جاب پہلے سے ڈیٹا بیس میں موجود ہے!</span>
+            </div>
+            <button type="button" onclick="document.getElementById('duplicateWarning').classList.add('hidden')" class="text-amber-800 font-bold px-2">✕</button>
+          </div>
+
+          <form id="jobForm" onsubmit="saveJob(event)" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+            <input type="hidden" id="editJobId">
+            <input type="hidden" id="editJobStatus">
+            <input type="hidden" id="editJobResearcher">
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Auto-Generated ID:</label>
+              <input type="text" id="jobId" readonly class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg outline-none font-mono font-bold" placeholder="Generating ID...">
+            </div>
+
+            <div id="selectBankContainer" class="hidden">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Select Bank:</label>
+              <select id="selectBankField" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium bg-white">
+                <option value="">-- Choose Pakistani Bank --</option>
+                <option value="HBL">Habib Bank Limited (HBL)</option>
+                <option value="UBL">United Bank Limited (UBL)</option>
+                <option value="MCB">MCB Bank Limited</option>
+                <option value="ABL">Allied Bank Limited (ABL)</option>
+                <option value="NBP">National Bank of Pakistan (NBP)</option>
+                <option value="MEBL">Meezan Bank Limited</option>
+                <option value="BAFL">Bank Alfalah</option>
+                <option value="FABL">Faysal Bank</option>
+                <option value="AKBL">Askari Bank</option>
+                <option value="BAH">Bank Al-Habib</option>
+                <option value="BOK">Bank of Khyber (BOK)</option>
+                <option value="BOP">Bank of Punjab (BOP)</option>
+                <option value="JSBL">JS Bank</option>
+                <option value="SCB">Standard Chartered Bank Pakistan</option>
+                <option value="SBL">Soneri Bank</option>
+                <option value="HMB">Habib Metropolitan Bank</option>
+                <option value="SMBL">Summit Bank / Silkbank</option>
+                <option value="JS">Mobilink Microfinance Bank</option>
+                <option value="Telenor">Telenor Microfinance Bank (Easypaisa)</option>
+                <option value="NRSP">NRSP Microfinance Bank</option>
+                <option value="FirstMicrofinance">First MicroFinanceBank</option>
+              </select>
+            </div>
+
+            <div id="platformFieldWrapper">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Platform / Website URL:</label>
+              <input type="text" id="platform" placeholder="e.g. https://example.com" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Job Title / Vacancy Name:</label>
+              <input type="text" id="jobTitle" oninput="checkForDuplicates()" placeholder="e.g. Officer / Software Engineer" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Department:</label>
+              <input type="text" id="department" oninput="checkForDuplicates()" placeholder="e.g. IT Department" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Location:</label>
+              <input type="text" id="location" placeholder="e.g. Islamabad, All Pakistan" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Qualification / Eligibility:</label>
+              <input type="text" id="education" placeholder="e.g. Bachelor / Master" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Experience:</label>
+              <input type="text" id="experience" placeholder="e.g. Fresh or 2 years experience" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Last Date to Apply:</label>
+              <input type="date" id="lastDate" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Challan Fee (PKR):</label>
+              <input type="text" id="challanFee" placeholder="e.g. 0 or 600" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Processing Fee (PKR):</label>
+              <input type="text" id="jobFee" placeholder="e.g. 300" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Alert Message:</label>
+              <textarea id="alertMessage" rows="1" placeholder="Enter alert or warning details here..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"></textarea>
+            </div>
+
+            <div id="researcherSelectionWrapper" class="hidden md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
+              <div>
+                <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Researcher Selection:</label>
+                <select id="researcherOptionSelect" onchange="onResearcherOptionChange()" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium bg-white">
+                  <option value="myself">My Self</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div id="otherMobileWrapper" class="hidden">
+                <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Other Mobile Number (11 Digits):</label>
+                <input type="text" id="otherMobileInput" maxlength="11" placeholder="e.g. 03001234567" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              </div>
+            </div>
+
+            <div class="md:col-span-2 pt-1.5 border-t border-slate-100 flex gap-2 justify-end">
+              <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg transition text-xs">Cancel</button>
+              <button type="submit" id="submitBtn" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1 px-5 rounded-lg shadow-sm transition text-xs">Save Record</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Manage Existing Jobs Sub-Tab -->
+      <div id="manage-jobs-tab" class="admin-tab-content">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm w-full flex flex-col overflow-hidden">
+          <div class="px-3 py-1.5 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+            <p class="text-xs text-slate-500 font-medium" id="manageHeaderTitle">Live Jobs Overview</p>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 bg-slate-200 text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded border border-slate-300 shadow-sm">
+                Total Active Jobs: <span id="totalActiveJobsCount" class="text-blue-600 font-mono ml-1">0</span>
+              </span>
+              <button type="button" onclick="loadAdminJobs()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-0.5 px-2.5 border border-slate-300 rounded shadow-sm transition">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <div class="overflow-auto w-full">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[11px] uppercase tracking-wider font-semibold">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-center">Job ID</th>
+                  <th class="px-2.5 py-1.5 text-left">Job Title</th>
+                  <th class="px-2.5 py-1.5 text-left">Department</th>
+                  <th class="px-2.5 py-1.5 text-center">Location</th>
+                  <th class="px-2.5 py-1.5 text-center">Qualification</th>
+                  <th class="px-2.5 py-1.5 text-center">Chal. Fee</th>
+                  <th class="px-2.5 py-1.5 text-center">Proc. Fee</th>
+                  <th class="px-2.5 py-1.5 text-center">Last Date</th>
+                  <th class="px-2.5 py-1.5 text-center">Actions / Status Switch</th>
+                </tr>
+              </thead>
+              <tbody id="jobsTableBody" class="text-slate-700 divide-y divide-slate-200 text-xs font-medium">
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-slate-400">Fetching records...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</main></div><footer class="bg-white border-t px-4 py-1.5 text-center text-[10px] text-slate-400">© 2026 E-Services Portal</footer></div>
+
 <script>
 const firebaseConfig={apiKey:"AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",authDomain:"e-services-1801a.firebaseapp.com",databaseURL:"https://e-services-1801a-default-rtdb.firebaseio.com",projectId:"e-services-1801a",storageBucket:"e-services-1801a.firebasestorage.app"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database(),auth=firebase.auth(),storage=firebase.storage();
 const allowedRoles=['supervisor','administrator','deo'];
-let me=null,meMobile='',userData=null,orders={},completedOrders={},workerRecord={},busyCount=0,attendancePresent=false;
+let me=null,meMobile='',userData=null,orders={},completedOrders={},workerRecord={},paymentShares={},jobSourceRecords={},busyCount=0,attendancePresent=false;
+let notificationTimeout,activeExpiredJobs=[],localJobsCache={},adminListenerRef=null;
 const $=id=>document.getElementById(id);
 function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').style.display=busyCount?'flex':'none'}
 function norm(v){let x=String(v??'').trim().replace(/[\s-]/g,'');if(x.startsWith('+92'))x='0'+x.slice(3);else if(x.startsWith('92')&&x.length===12)x='0'+x.slice(2);else if(x.length===10&&x.startsWith('3'))x='0'+x;return x}
+function cleanVal(v){return typeof v==='string'?v.replace(/^"|"$/g,'').trim():v}
+function parseNum(v){const n=parseFloat(String(cleanVal(v)??0).replace(/,/g,''));return Number.isFinite(n)?n:0}
 function emails(m){let a=[m+'@gmail.com'];if(m.startsWith('03')&&m.length===11)a.push('92'+m.slice(1)+'@gmail.com');return [...new Set(a)]}
 function formatDDMMYYYY(d=new Date()){const dd=String(d.getDate()).padStart(2,'0');const mm=String(d.getMonth()+1).padStart(2,'0');const yyyy=d.getFullYear();return `${dd}-${mm}-${yyyy}`}
 function isAllowedRole(r){const v=String(r||'').trim().toLowerCase();return allowedRoles.includes(v)||v.startsWith('supervisor')}
+function isDeoUser(){return String(me?.role||'').trim().toLowerCase()==='deo'}
+function isAdministratorUser(){return String(me?.role||'').trim().toLowerCase()==='administrator'}
+
+function syncResearcherSelectionVisibility(isEditMode=false){
+  const wrapper=$('researcherSelectionWrapper');
+  const canSelectResearcher=isAdministratorUser()&&!isEditMode;
+  if(canSelectResearcher){
+    wrapper.classList.remove('hidden');
+  }else{
+    wrapper.classList.add('hidden');
+    $('researcherOptionSelect').value='myself';
+    $('otherMobileWrapper').classList.add('hidden');
+    $('otherMobileInput').value='';
+  }
+}
+
+function getDisplayProcessingFee(o){
+  const paidAmt=cleanVal(o?.PaidAmount);
+  if(paidAmt!==undefined&&paidAmt!==null&&String(paidAmt).trim()!=='')return paidAmt;
+  const jt=String(o?.JobType||'').trim().toLowerCase();
+  if(jt==='composing'){
+    const hasTotalAmountn=o?.TotalAmountn!==undefined&&o?.TotalAmountn!==null&&String(o.TotalAmountn).trim()!=='';
+    if(hasTotalAmountn)return cleanVal(o.TotalAmountn);
+    const hasTotalAmount=o?.TotalAmount!==undefined&&o?.TotalAmount!==null&&String(o.TotalAmount).trim()!=='';
+    if(hasTotalAmount)return cleanVal(o.TotalAmount);
+  }
+  return cleanVal(o?.ProcessingFee)??'0';
+}
+
+function getBaseOrderAmount(o){
+  const hasPaid=o?.PaidAmount!==undefined&&o?.PaidAmount!==null&&String(cleanVal(o.PaidAmount)).trim()!=='';
+  if(hasPaid)return parseNum(o.PaidAmount);
+  const jt=String(o?.JobType||'').trim().toLowerCase();
+  if(jt==='composing'){
+    const rawTotal=(o?.TotalAmount!==undefined&&o?.TotalAmount!==null&&String(cleanVal(o.TotalAmount)).trim()!=='')
+      ? o.TotalAmount
+      : ((o?.TotalAmountn!==undefined&&o?.TotalAmountn!==null&&String(cleanVal(o.TotalAmountn)).trim()!=='')
+        ? o.TotalAmountn
+        : (o?.ProcessingFee??0));
+    return parseNum(rawTotal);
+  }
+  const rawFee=o?.ProcessingFee ?? o?.AmountPaid ?? o?.TotalAmount ?? 0;
+  return parseNum(rawFee);
+}
+
+function isResearcherMe(o){
+  const r=norm(cleanVal(o?.Researcher));
+  return Boolean(r&&meMobile&&r===norm(meMobile));
+}
+
+function isWorkerMe(o){
+  const w=cleanVal(o?.Worker);
+  const wl=String(w??'').trim().toLowerCase();
+  if(!wl||wl==='not assigned'||wl==='none'||wl==='null')return false;
+  return Boolean(meMobile&&norm(w)===norm(meMobile));
+}
+
+function getOrderRoleIncomes(o){
+  const baseAmt=getBaseOrderAmount(o);
+  const jt=String(o?.JobType||'').trim().toLowerCase();
+
+  let workerIncome=0;
+  if(isWorkerMe(o)){
+    if(jt==='composing'){
+      workerIncome=baseAmt*0.70;
+    }else{
+      const rawShare=workerRecord?.PaymentShare ?? paymentShares?.Worker;
+      const pct=Number.isFinite(Number(rawShare))?Number(rawShare):50;
+      workerIncome=baseAmt*(pct/100);
+    }
+  }
+
+  let researcherIncome=0;
+  if(isResearcherMe(o)){
+    const rawResShare=paymentShares?.Researcher;
+    const resPct=Number.isFinite(Number(rawResShare))?Number(rawResShare):10;
+    researcherIncome=baseAmt*(resPct/100);
+  }
+
+  return {
+    researcherIncome,
+    workerIncome,
+    totalIncome:researcherIncome+workerIncome
+  };
+}
 
 async function login(e){
   e.preventDefault();
@@ -81,11 +428,11 @@ async function login(e){
     if(!credential)throw last||new Error('Authentication failed');
     let snap=await db.ref('Users/'+m).once('value');
     userData=snap.val();
-    let rawAccountType=String(userData?.AccountType??'').trim();
+    let rawAccountType=String(userData?.AccountType||userData?.UserType||'').trim();
     let roleKey=rawAccountType.toLowerCase();
     if(!userData||!isAllowedRole(roleKey)){
       await auth.signOut();
-      throw new Error('Login cancelled: AccountType must be Supervisor, Administrator, or DEO.');
+      throw new Error('Login cancelled: Unauthorized account type.');
     }
     meMobile=m;
     me={name:userData.UserName||userData.Name||m,role:roleKey,accountTypeLabel:rawAccountType};
@@ -105,6 +452,7 @@ async function enterPortal(){
   $('welcomeName').textContent=me.name;
   $('roleCard').textContent=me.accountTypeLabel;
   $('sideMobile').textContent=meMobile;
+  syncResearcherSelectionVisibility(false);
   let s=await db.ref('Users/'+meMobile+'/Status').once('value');
   attendancePresent=s.val()===true;
   if(me.role==='deo'){
@@ -115,24 +463,71 @@ async function enterPortal(){
     $('attendanceCard').classList.add('hidden');
   }
   await refreshData();
+  updateCategoryUI();
+  getLatestJobId();
+  loadAdminJobs();
   switchTab('dashboard');
+}
+
+// جاب کی JobID کے مطابق متعلقہ Jobs Update Panel کی کیٹیگری معلوم کریں۔
+function getJobCategoryFromId(jobId){
+  const id=String(jobId||'').trim();
+  if(/^Bank/i.test(id))return 'Banking';
+  if(/^Fed/i.test(id))return 'Federal';
+  if(/^Govt/i.test(id))return 'GovtSector';
+  if(/^Pvt/i.test(id))return 'Private';
+  return '';
+}
+
+// صرف متعلقہ Jobs کی کیٹیگری برانچز پڑھی جاتی ہیں؛ Source کی ویلیو Jobs/<Category>/<JobID>/Source سے لی جاتی ہے۔
+async function loadJobSourceRecords(orderList=[]){
+  const categories=[...new Set(orderList.map(o=>getJobCategoryFromId(o.JobID)).filter(Boolean))];
+  jobSourceRecords={};
+  if(!categories.length)return;
+  const snapshots=await Promise.all(categories.map(category=>db.ref('Jobs/'+category).once('value')));
+  snapshots.forEach(snapshot=>{
+    const data=snapshot.val()||{};
+    Object.entries(data).forEach(([jobId,job])=>{
+      if(job&&typeof job==='object')jobSourceRecords[jobId]=job.Source;
+    });
+  });
+}
+
+function getOrderSource(o){
+  const value=jobSourceRecords[String(o?.JobID||'').trim()];
+  return String(value??'').trim();
 }
 
 async function refreshData(){
   busy(true);
   try{
-    let [o,c,w]=await Promise.all([
+    let [o,c,w,ps]=await Promise.all([
       db.ref('Orders/Active').once('value'),
       db.ref('Orders/Completed').once('value'),
-      db.ref('Workers/'+meMobile).once('value')
+      db.ref('Workers/'+meMobile).once('value'),
+      db.ref('PaymentShares').once('value')
     ]);
     orders=o.val()||{};
     completedOrders=c.val()||{};
     workerRecord=w.val()||{};
+    paymentShares=ps.val()||{};
+    // آرڈرز کے JobID کی بنیاد پر Jobs Update Panel سے Source فیلڈ حاصل کریں۔
+    const sourceOrders=[...allActiveOrders(),...flattenNode(completedOrders,'Completed')];
+    await loadJobSourceRecords(sourceOrders);
     renderAll();
   }finally{
     busy(false);
   }
+}
+
+function isOrderFromOrdersActiveNode(o){
+  if(!o||typeof o!=='object')return false;
+  if(o._source!=='Active')return false;
+  // Ensure it is a customer order entry inside Orders/Active/<mobile>/<orderId>
+  // and not a job catalog entry from the Jobs node.
+  const hasOrderIdentity=Boolean(o.OrderID||o.id||o.JobType||o.Mobile||o.mobile);
+  const looksLikeJobCatalogEntry=Boolean(o.Title&&!o.OrderID&&!o.JobType&&!o.Mobile);
+  return hasOrderIdentity&&!looksLikeJobCatalogEntry;
 }
 
 function flattenNode(node,sourceCategory='Active'){
@@ -148,7 +543,10 @@ function flattenNode(node,sourceCategory='Active'){
   return a;
 }
 
-function allActiveOrders(){return flattenNode(orders,'Active')}
+function allActiveOrders(){
+  return flattenNode(orders,'Active').filter(o=>isOrderFromOrdersActiveNode(o));
+}
+
 function allCompletedOrders(){
   const fromCompleted=flattenNode(completedOrders,'Completed');
   const fromActiveCompleted=allActiveOrders().filter(o=>isCompleted(o));
@@ -161,7 +559,6 @@ function allCompletedOrders(){
   return merged;
 }
 
-const types=['Composing','Online Job Apply','Scheme','Scholarship','Document Verification'];
 function assignedTo(o){return String(o.Worker??'').trim()}
 function isUnassigned(o){
   const w=assignedTo(o).toLowerCase();
@@ -178,35 +575,45 @@ function isCompleted(o){
 }
 function activeMine(){return allActiveOrders().filter(o=>isAssignedToMe(o)&&!isCompleted(o))}
 
-function card(o,actions=''){
+function card(o,actions='',options={}){
+  const hideMobile=isDeoUser();
   let priority=String(o.Priority||'').trim();
   let details=[];
-  if(o.JobType)details.push(`<div><span class="text-slate-400">Job Type</span><div class="font-semibold mt-0.5">${esc(o.JobType)}</div></div>`);
-  if(o.Language)details.push(`<div><span class="text-slate-400">Language</span><div class="font-semibold mt-0.5">${esc(o.Language)}</div></div>`);
-  if(o.NumOfPages)details.push(`<div><span class="text-slate-400">Pages</span><div class="font-semibold mt-0.5">${esc(o.NumOfPages)}</div></div>`);
-  if(o.LastDate)details.push(`<div><span class="text-slate-400">Last Date</span><div class="font-semibold mt-0.5">${esc(o.LastDate)}</div></div>`);
-  if(o.City)details.push(`<div><span class="text-slate-400">City</span><div class="font-semibold mt-0.5">${esc(o.City)}</div></div>`);
-  if(o.Mobile)details.push(`<div><span class="text-slate-400">User Mobile</span><div class="font-semibold mt-0.5">${esc(o.Mobile)}</div></div>`);
+  if(o.JobType)details.push(`<div><span class="text-slate-400">Type</span><div class="font-semibold truncate">${esc(o.JobType)}</div></div>`);
+  if(o.Language)details.push(`<div><span class="text-slate-400">Lang</span><div class="font-semibold truncate">${esc(o.Language)}</div></div>`);
+  if(o.NumOfPages)details.push(`<div><span class="text-slate-400">Pages</span><div class="font-semibold">${esc(o.NumOfPages)}</div></div>`);
+  if(o.LastDate)details.push(`<div><span class="text-slate-400">Last Date</span><div class="font-semibold">${esc(o.LastDate)}</div></div>`);
+  if(o.City)details.push(`<div><span class="text-slate-400">City</span><div class="font-semibold truncate">${esc(o.City)}</div></div>`);
+  if(!hideMobile&&o.Mobile)details.push(`<div><span class="text-slate-400">Mobile</span><div class="font-semibold">${esc(o.Mobile)}</div></div>`);
+  const customerLabel=o.UserName||o.Name||(hideMobile?'Customer':o.mobile);
+  const displayFee=getDisplayProcessingFee(o);
+  const paidTag=(o?.PaidAmount!==undefined&&o?.PaidAmount!==null&&String(cleanVal(o.PaidAmount)).trim()!=='')?'Paid Amt':'Proc. Fee';
   const fileUrl=String(o.FileURL||o.WorkerFileURL||'').trim();
   const statusLabel=isCompleted(o)?'Completed':(o.Status||'Pending');
-  return `<article class="glass border border-white rounded-2xl p-5 shadow-sm">
-    <div class="flex justify-between gap-3">
-      <div>
+  const workerShare=Number(paymentShares?.Worker);
+  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Worker Share (Processing Fee): ${Number.isFinite(workerShare)?esc(workerShare):'0'}%</div>`:'';
+  const sourceValue=getOrderSource(o);
+  const sourceHtml=options.showSource?`<div class="text-[10px] mt-1 ${sourceValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Source:</span> ${esc(sourceValue||'Check from Jobs Update Panel')}</div>`:'';
+  return `<article class="glass border border-white rounded-xl p-2.5 shadow-sm">
+    <div class="flex justify-between items-start gap-2">
+      <div class="min-w-0">
         <span class="text-[10px] font-bold uppercase tracking-wide text-blue-600">${esc(o.JobType||'Job')}</span>
-        <h3 class="font-bold mt-1">${esc(o.Description||o.Title||'Order')}</h3>
-        <p class="text-xs text-slate-500 mt-1">Order # ${esc(o.id)} · ${esc(o.UserName||o.Name||o.mobile)}</p>
+        <h3 class="text-xs font-bold truncate">${esc(o.Description||o.Title||'Order')}</h3>
+        ${sourceHtml}
+        <p class="text-[11px] text-slate-500 truncate">#${esc(o.id)} · ${esc(customerLabel)}</p>
+        ${workerShareHtml}
       </div>
-      <div class="flex flex-col items-end gap-1">
-        <span class="h-fit text-[10px] rounded-full ${isCompleted(o)?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'} px-2 py-1 font-bold">${esc(statusLabel)}</span>
-        ${String(o.JobType||'').trim()==='Composing'?`<span class="text-[10px] rounded-full ${priority.toLowerCase()==='urgent'?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600'} px-2 py-1 font-bold">Priority: ${esc(priority||'Normal')}</span>`:''}
+      <div class="flex flex-col items-end gap-1 shrink-0">
+        <span class="text-[10px] rounded-full ${isCompleted(o)?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'} px-2 py-0.5 font-bold">${esc(statusLabel)}</span>
+        ${String(o.JobType||'').trim()==='Composing'?`<span class="text-[10px] rounded-full ${priority.toLowerCase()==='urgent'?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600'} px-2 py-0.5 font-bold">${esc(priority||'Normal')}</span>`:''}
       </div>
     </div>
-    <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs mt-4">
-      <div class="bg-slate-50 rounded-lg p-2"><span class="text-slate-400">Order Date</span><div class="font-semibold mt-0.5">${esc(o.OrderDate||'—')}</div></div>
-      <div class="bg-slate-50 rounded-lg p-2"><span class="text-slate-400">Processing Fee</span><div class="font-semibold mt-0.5">PKR ${esc(o.ProcessingFee||'0')}</div></div>
-      ${details.map(d=>`<div class="bg-slate-50 rounded-lg p-2">${d.replace(/^<div>|<\/div>$/g,'')}</div>`).join('')}
+    <div class="grid grid-cols-3 gap-1.5 text-[11px] mt-2">
+      <div class="bg-slate-50 rounded-lg px-2 py-1"><span class="text-slate-400 text-[10px]">Date</span><div class="font-semibold truncate">${esc(o.OrderDate||'—')}</div></div>
+      <div class="bg-slate-50 rounded-lg px-2 py-1"><span class="text-slate-400 text-[10px]">${esc(paidTag)}</span><div class="font-semibold truncate">PKR ${esc(displayFee)}</div></div>
+      ${details.map(d=>`<div class="bg-slate-50 rounded-lg px-2 py-1">${d.replace(/^<div>|<\/div>$/g,'')}</div>`).join('')}
     </div>
-    ${fileUrl?`<div class="mt-3 text-xs"><a href="${esc(fileUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold">Download Output File</a></div>`:''}
+    ${fileUrl?`<div class="mt-1.5 text-[11px]"><a href="${esc(fileUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-blue-600 hover:underline font-semibold">Download Output File</a></div>`:''}
     ${actions}
   </article>`;
 }
@@ -219,34 +626,41 @@ function workingCard(o){
   const sampleUrl=String(o.SampleURL||'').trim();
   const hasSample=/^https?:\/\//i.test(sampleUrl);
   const existingFileUrl=String(o.FileURL||o.WorkerFileURL||'').trim();
-  const actions=`<div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
-    <div class="flex flex-wrap items-center justify-between gap-2">
-      <span class="text-xs font-bold text-slate-600">Sample File:</span>
+  const actions=`<div class="mt-2 pt-2 border-t border-slate-100 space-y-1.5 text-xs">
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-[11px] font-bold text-slate-600">Sample File:</span>
       ${hasSample
-        ? `<a href="${esc(sampleUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">View Sample</a>`
-        : `<button type="button" onclick="alert('Sample file is not available (SampleURL: ${esc(sampleUrl||'Not Uploaded')}).')" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-200 text-slate-600 text-xs font-bold">Sample</button>`
+        ? `<a href="${esc(sampleUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold">View Sample</a>`
+        : `<button type="button" onclick="alert('Sample file is not available (SampleURL: ${esc(sampleUrl||'Not Uploaded')}).')" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-200 text-slate-600 text-[11px] font-bold">Sample</button>`
       }
     </div>
-    <div>
-      <label class="block text-xs font-bold text-slate-600 mb-1">Update Status</label>
-      <select id="status_${sid}" class="w-full border rounded-lg p-2 text-sm bg-white">${optionsHtml}</select>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 items-center">
+      <div>
+        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Update Status</label>
+        <select id="status_${sid}" class="w-full border rounded-lg px-2 py-1 text-xs bg-white">${optionsHtml}</select>
+      </div>
+      <div>
+        <label class="block text-[10px] font-bold text-slate-600 mb-0.5">Upload File ${hasSample||existingFileUrl?'':'(Required if Completed)'}</label>
+        <input id="file_${sid}" type="file" class="w-full text-[11px] border rounded-lg p-1 bg-white">
+      </div>
     </div>
-    <div>
-      <label class="block text-xs font-bold text-slate-600 mb-1">Upload File ${hasSample||existingFileUrl?'':'(Required to mark Completed)'}</label>
-      <input id="file_${sid}" type="file" class="w-full text-xs border rounded-lg p-1.5 bg-white">
-      ${existingFileUrl?`<div class="text-[11px] text-emerald-700 mt-1">Uploaded file exists: <a href="${esc(existingFileUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Open File</a></div>`:''}
+    ${existingFileUrl?`<div class="text-[10px] text-emerald-700">Uploaded file: <a href="${esc(existingFileUrl)}" target="_blank" rel="noopener noreferrer" class="underline font-semibold">Open File</a></div>`:''}
+    <div class="grid grid-cols-2 gap-1.5 pt-0.5">
+      <button type="button" onclick="saveWork('${safe(o.mobile)}','${sid}')" class="w-full rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 text-[11px] font-bold">Save Update</button>
+      <button type="button" onclick="leaveJob('${safe(o.mobile)}','${sid}')" class="w-full rounded-lg bg-rose-600 hover:bg-rose-700 text-white py-1.5 text-[11px] font-bold">Leave Job</button>
     </div>
-    <button type="button" onclick="saveWork('${safe(o.mobile)}','${sid}')" class="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 text-xs font-bold">Save Update</button>
   </div>`;
-  return card(o,actions);
+  return card(o,actions,{showSource:true});
 }
 
 function orderStamp(o){let d=String(o.OrderDate||'').split('-');let t=String(o.OrderTime||'00:00').split(':');if(d.length!==3)return 0;return new Date(Number(d[2]),Number(d[1])-1,Number(d[0]),Number(t[0]||0),Number(t[1]||0)).getTime()||0}
 
 function renderAll(){
   let activeAll=allActiveOrders(),mine=activeMine();
-  let completed=allCompletedOrders().filter(o=>isAssignedToMe(o));
-  let avail=activeAll.filter(o=>types.includes(String(o.JobType||'').trim())&&isUnassigned(o)&&!isCompleted(o));
+  let completedAll=allCompletedOrders();
+  let completed=completedAll.filter(o=>isAssignedToMe(o));
+  let incomeOrders=completedAll.filter(o=>isResearcherMe(o)||isWorkerMe(o));
+  let avail=activeAll.filter(o=>isOrderFromOrdersActiveNode(o)&&isUnassigned(o)&&!isCompleted(o));
   avail.sort((a,b)=>{
     let au=String(a.JobType||'').trim()==='Composing'&&String(a.Priority||'').trim().toLowerCase()==='urgent'&&String(a.Status||'').trim()==='Sent to Administrator';
     let bu=String(b.JobType||'').trim()==='Composing'&&String(b.Priority||'').trim().toLowerCase()==='urgent'&&String(b.Status||'').trim()==='Sent to Administrator';
@@ -264,24 +678,84 @@ function renderAll(){
   }
 
   $('availableList').innerHTML=avail.length
-    ? (!attendancePresent&&me.role==='deo'?'<div class="glass rounded-xl p-4 text-sm font-semibold text-amber-700">You must mark yourself Present (Status = true) before picking a job.</div>':'')
-      +avail.map(o=>card(o,`<button type="button" ${!attendancePresent&&me.role==='deo'?'disabled title="Mark attendance first"':''} onclick="pickJob('${safe(o.mobile)}','${safe(o.id)}')" class="mt-4 w-full rounded-xl ${attendancePresent||me.role!=='deo'?'bg-blue-600 hover:bg-blue-700':'bg-slate-300 cursor-not-allowed'} text-white py-2.5 text-xs font-bold">Pick This Job</button>`)).join('')
-    : '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">No eligible jobs available.</div>';
+    ? (!attendancePresent&&me.role==='deo'?'<div class="md:col-span-2 glass rounded-xl p-2.5 text-xs font-semibold text-amber-700">You must mark yourself Present (Status = true) before picking a job.</div>':'')
+      +avail.map(o=>card(o,`<button type="button" ${!attendancePresent&&me.role==='deo'?'disabled title="Mark attendance first"':''} onclick="pickJob('${safe(o.mobile)}','${safe(o.id)}')" class="mt-2 w-full rounded-lg ${attendancePresent||me.role!=='deo'?'bg-blue-600 hover:bg-blue-700':'bg-slate-300 cursor-not-allowed'} text-white py-1.5 text-[11px] font-bold">Pick This Job</button>`,{showWorkerShare:true})).join('')
+    : '<div class="md:col-span-2 glass rounded-xl p-4 text-center text-xs text-slate-500">No active orders available./Active.</div>';
 
   $('workingList').innerHTML=mine.length
     ? mine.map(o=>workingCard(o)).join('')
-    : '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">You have no active assignment. Pick a job from Available Jobs.</div>';
+    : '<div class="md:col-span-2 glass rounded-xl p-4 text-center text-xs text-slate-500">You have no active assignment. Pick a job from Active Orders.</div>';
 
   $('completedList').innerHTML=completed.length
     ? completed.map(o=>card(o)).join('')
-    : '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">No completed jobs yet.</div>';
+    : '<div class="md:col-span-2 xl:col-span-3 glass rounded-xl p-4 text-center text-xs text-slate-500">No completed jobs yet.</div>';
 
-  let pct=Number(workerRecord.PaymentShare);if(!Number.isFinite(pct))pct=40;let total=0;
-  $('incomeList').innerHTML=completed.map(o=>{
-    let fee=Number(o.ProcessingFee||0),amount=fee*pct/100;total+=amount;
-    return `<div class="glass rounded-xl p-4 border border-white"><div class="text-xs text-slate-500">Order # ${esc(o.id)}</div><div class="font-bold mt-1">${esc(o.Description||o.JobType||'Completed order')}</div><div class="flex justify-between mt-3 text-xs"><span>${esc(o.CompleteDate||o.CompletedDate||'Date not recorded')}</span><b class="text-emerald-600">PKR ${amount.toFixed(2)}</b></div></div>`;
-  }).join('')||'<div class="text-sm text-slate-500">No completed jobs to calculate income.</div>';
-  $('incomeTotal').textContent=total.toFixed(2);
+  let totalResearcher=0,totalWorker=0,grandTotal=0;
+  $('incomeList').innerHTML=incomeOrders.map(o=>{
+    const {researcherIncome,workerIncome,totalIncome}=getOrderRoleIncomes(o);
+    totalResearcher+=researcherIncome;
+    totalWorker+=workerIncome;
+    grandTotal+=totalIncome;
+    const isRes=isResearcherMe(o);
+    const isWrk=isWorkerMe(o);
+    const baseAmt=getBaseOrderAmount(o);
+    const hasPaid=o?.PaidAmount!==undefined&&o?.PaidAmount!==null&&String(cleanVal(o.PaidAmount)).trim()!=='';
+    return `<div class="glass rounded-xl p-2.5 border border-white text-xs">
+      <div class="flex justify-between items-center gap-2">
+        <span class="text-[11px] font-semibold text-slate-600">#${esc(o.OrderID||o.id)} · ${esc(o.JobType||'Job')}</span>
+        <span class="text-[10px] text-slate-400">${esc(o.CompleteDate||o.CompletedDate||'—')}</span>
+      </div>
+      <div class="font-bold mt-0.5 truncate">${esc(o.Description||o.Title||o.JobType||'Completed order')}</div>
+      <div class="text-[10px] text-slate-500 mt-0.5">${hasPaid?'PaidAmount':'Base'}: PKR ${baseAmt.toFixed(2)}</div>
+      <div class="mt-2 pt-1.5 border-t border-slate-100 space-y-1 text-[11px]">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Income as Researcher${isRes?'':' (Not matched)'}:</span>
+          <b class="${isRes?'text-blue-600':'text-slate-400'}">PKR ${researcherIncome.toFixed(2)}</b>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Income as Worker${isWrk?'':' (Not matched)'}:</span>
+          <b class="${isWrk?'text-emerald-600':'text-slate-400'}">PKR ${workerIncome.toFixed(2)}</b>
+        </div>
+        <div class="flex justify-between pt-1 border-t border-slate-100">
+          <span class="font-semibold text-slate-700">Order Total:</span>
+          <b class="text-slate-900">PKR ${totalIncome.toFixed(2)}</b>
+        </div>
+      </div>
+    </div>`;
+  }).join('')||'<div class="md:col-span-2 xl:col-span-3 text-xs text-slate-500">No completed orders matched for your mobile number.</div>';
+
+  $('totalResearcherIncome').textContent=totalResearcher.toFixed(2);
+  $('totalWorkerIncome').textContent=totalWorker.toFixed(2);
+  $('incomeTotal').textContent=grandTotal.toFixed(2);
+}
+
+async function leaveJob(mobile,id){
+  const confirmed=window.confirm('کام ادھورا چھوڑنے پر آپ کو اس جاب کے کوئی چارجز ادا نہیں کیے جائیں گے۔ برائے مہربانی کنفرم کریں کہ کیا واقعی آپ یہ جاب چھوڑنا چاہتے ہیں؟');
+  if(!confirmed)return;
+
+  busy(true);
+  try{
+    const orderRef=db.ref(`Orders/Active/${mobile}/${id}`);
+    const snap=await orderRef.once('value');
+    const latestOrder=snap.val();
+    if(!latestOrder){
+      alert('This job was not found.');
+      await refreshData();
+      return;
+    }
+
+    await orderRef.update({
+      Worker:'Not Assigned'
+    });
+
+    await db.ref(`Workers/${meMobile}/Jobs/${id}`).remove();
+    await refreshData();
+    switchTab('available');
+  }catch(e){
+    alert(e.message||'Could not leave job.');
+  }finally{
+    busy(false);
+  }
 }
 
 async function pickJob(mobile,id){
@@ -423,6 +897,365 @@ async function saveWork(mobile,id){
   }
 }
 
+/* ================= JOBS UPDATE PANELS LOGIC ================= */
+function getCurrentCategory(){return $('globalCategorySelect').value}
+function getCategoryDBPath(){return 'Jobs/'+getCurrentCategory()}
+function getIDPrefix(){
+  const cat=getCurrentCategory();
+  if(cat==='Banking')return 'Bank';
+  if(cat==='Federal')return 'Fed';
+  if(cat==='GovtSector')return 'Govt';
+  if(cat==='Private')return 'Pvt';
+  return 'Job';
+}
+function updateCategoryUI(){
+  const cat=getCurrentCategory();
+  const bankContainer=$('selectBankContainer');
+  if(cat==='Banking'){bankContainer.classList.remove('hidden')}
+  else{bankContainer.classList.add('hidden');$('selectBankField').value=''}
+}
+function onResearcherOptionChange(){
+  if(!isAdministratorUser())return;
+  const val=$('researcherOptionSelect').value;
+  const otherWrapper=$('otherMobileWrapper');
+  if(val==='other'){otherWrapper.classList.remove('hidden')}
+  else{otherWrapper.classList.add('hidden');$('otherMobileInput').value=''}
+}
+function onCategoryChange(){
+  updateCategoryUI();
+  resetForm();
+  loadAdminJobs();
+}
+function switchAdminSubTab(tabId,button){
+  document.querySelectorAll('.admin-tab-content').forEach(tab=>tab.classList.remove('active'));
+  document.querySelectorAll('.admin-tab-btn').forEach(btn=>{
+    btn.classList.remove('text-blue-600','border-blue-600');
+    btn.classList.add('text-slate-500','border-transparent');
+  });
+  $(tabId).classList.add('active');
+  button.classList.remove('text-slate-500','border-transparent');
+  button.classList.add('text-blue-600','border-blue-600');
+}
+function showLiveNotification(){
+  const notify=$('customNotification');
+  notify.classList.remove('opacity-0','pointer-events-none');
+  clearTimeout(notificationTimeout);
+  notificationTimeout=setTimeout(()=>{notify.classList.add('opacity-0','pointer-events-none')},2000);
+}
+function getLatestJobId(){
+  if($('editJobId').value)return;
+  const dbPath=getCategoryDBPath();
+  const prefix=getIDPrefix();
+  db.ref(dbPath).once('value',snapshot=>{
+    let data=snapshot.val();
+    let nextNum=101;
+    if(data){
+      let nums=[];
+      Object.keys(data).forEach(k=>{
+        let regex=new RegExp('^'+prefix,'i');
+        let n=parseInt(k.replace(regex,''),10);
+        if(!isNaN(n))nums.push(n);
+      });
+      if(nums.length>0){
+        let maxNum=Math.max(...nums);
+        nextNum=maxNum>=101?maxNum+1:101;
+      }
+    }
+    $('jobId').value=prefix+nextNum;
+  });
+}
+function convertDateToDB(dateString){
+  if(!dateString)return '';
+  const parts=dateString.split('-');
+  if(parts.length===3)return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  return dateString;
+}
+function convertDateToInput(dateString){
+  if(!dateString)return '';
+  const parts=dateString.split('-');
+  if(parts.length===3)return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  return dateString;
+}
+function checkForDuplicates(){
+  const title=$('jobTitle').value.toLowerCase().trim();
+  const dept=$('department').value.toLowerCase().trim();
+  const editingJobId=$('editJobId').value;
+  const warningBox=$('duplicateWarning');
+  const warningText=$('duplicateWarningText');
+  if(!title){warningBox.classList.add('hidden');return}
+  const sanitize=str=>(str||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+  const cleanTitle=sanitize(title);
+  const cleanDept=sanitize(dept);
+  let duplicateFound=null;
+  for(let jobId in localJobsCache){
+    if(editingJobId&&jobId===editingJobId)continue;
+    let job=localJobsCache[jobId];
+    let itemTitle=sanitize(job.Title);
+    let itemDept=sanitize(job.Department);
+    if((itemTitle===cleanTitle&&(cleanDept&&itemDept===cleanDept))||(itemTitle===cleanTitle&&cleanDept&&itemDept.includes(cleanDept))){
+      duplicateFound={...job,id:jobId};
+      break;
+    }
+  }
+  if(duplicateFound){
+    warningText.innerHTML=`ملتی جلتی جاب پہلے سے موجود ہے! <b>(ID: ${esc(duplicateFound.id)})</b> - <i>${esc(duplicateFound.Title)}</i> [${esc(duplicateFound.Department||'N/A')}]`;
+    warningBox.classList.remove('hidden');
+  }else{
+    warningBox.classList.add('hidden');
+  }
+}
+function saveJob(e){
+  e.preventDefault();
+  let isEditMode=$('editJobId').value!=='';
+  let targetJobId=isEditMode?$('editJobId').value:$('jobId').value;
+  let finalResearcherMobile=meMobile;
+
+  if(isEditMode){
+    const existingRecord=localJobsCache?.[targetJobId]||{};
+    const originalResearcher=cleanVal($('editJobResearcher').value||existingRecord.Researcher||'');
+    if(!isAdministratorUser()){
+      finalResearcherMobile=originalResearcher||meMobile;
+    }else{
+      let selectedResearcherOpt=$('researcherOptionSelect').value;
+      if(selectedResearcherOpt==='other'){
+        let otherMobile=norm($('otherMobileInput').value.trim());
+        if(!/^03\d{9}$/.test(otherMobile)){
+          alert('براہ کرم 11 ہندسوں کا درست موبائل نمبر درج کریں۔');
+          $('otherMobileInput').focus();
+          return;
+        }
+        finalResearcherMobile=otherMobile;
+      }else{
+        finalResearcherMobile=originalResearcher||meMobile;
+      }
+    }
+  }else{
+    if(isAdministratorUser()){
+      let selectedResearcherOpt=$('researcherOptionSelect').value;
+      if(selectedResearcherOpt==='other'){
+        let otherMobile=norm($('otherMobileInput').value.trim());
+        if(!/^03\d{9}$/.test(otherMobile)){
+          alert('براہ کرم 11 ہندسوں کا درست موبائل نمبر درج کریں۔');
+          $('otherMobileInput').focus();
+          return;
+        }
+        finalResearcherMobile=otherMobile;
+      }else{
+        finalResearcherMobile=meMobile;
+      }
+    }else{
+      finalResearcherMobile=meMobile;
+    }
+  }
+
+  busy(true);
+  let platformInput=$('platform').value.trim();
+  let jobTitle=$('jobTitle').value;
+  let department=$('department').value;
+  let location=$('location').value;
+  let education=$('education').value;
+  let experience=$('experience').value;
+  let lastDateInput=$('lastDate').value;
+  let jobFee=$('jobFee').value.trim()!==''?$('jobFee').value.trim():'0';
+  let challanFee=$('challanFee').value.trim()!==''?$('challanFee').value.trim():'0';
+  let alertMsg=$('alertMessage').value;
+  let lastDateFormatted=convertDateToDB(lastDateInput);
+  let jobStatus=isEditMode?($('editJobStatus').value||'Active'):'Active';
+  const currentPostDate=formatDDMMYYYY(new Date());
+  const dbPath=getCategoryDBPath()+'/'+targetJobId;
+
+  let jobData={
+    Platform:platformInput,
+    Title:jobTitle,
+    Department:department,
+    Location:location,
+    Education:education,
+    Experience:experience,
+    LastDate:lastDateFormatted,
+    ProcessingFee:jobFee,
+    ChallanFee:challanFee,
+    Alert:alertMsg,
+    Status:jobStatus,
+    PostDate:currentPostDate,
+    Researcher:finalResearcherMobile
+  };
+  if(getCurrentCategory()==='Banking'){
+    const bankSelect=$('selectBankField');
+    jobData.Bank=bankSelect.options[bankSelect.selectedIndex].text;
+  }
+  db.ref(dbPath).set(jobData,error=>{
+    busy(false);
+    if(!error){
+      resetForm();
+      loadAdminJobs();
+      showLiveNotification();
+      if(isEditMode){
+        switchAdminSubTab('manage-jobs-tab',document.querySelectorAll('.admin-tab-btn')[1]);
+      }
+    }
+  });
+}
+function checkIfDateExpired(dbDateStr){
+  if(!dbDateStr)return false;
+  const parts=dbDateStr.split('-');
+  if(parts.length===3){
+    const jobDate=new Date(parts[2],parts[1]-1,parts[0]);
+    const today=new Date();
+    today.setHours(0,0,0,0);
+    return jobDate<today;
+  }
+  return false;
+}
+function loadAdminJobs(){
+  const tableBody=$('jobsTableBody');
+  const counterBadge=$('totalActiveJobsCount');
+  const manageHeaderTitle=$('manageHeaderTitle');
+  const currentCat=getCurrentCategory();
+  if(manageHeaderTitle)manageHeaderTitle.innerText=`Live ${currentCat} Jobs Overview`;
+  const dbPath=getCategoryDBPath();
+  if(adminListenerRef){adminListenerRef.off()}
+  adminListenerRef=db.ref(dbPath);
+  adminListenerRef.on('value',snapshot=>{
+    tableBody.innerHTML='';
+    let data=snapshot.val();
+    localJobsCache=data||{};
+    let currentActiveCount=0;
+    activeExpiredJobs=[];
+    if(!data){
+      tableBody.innerHTML=`<tr><td colspan="9" class="text-center py-4 text-slate-400">No jobs found in ${esc(currentCat)} category.</td></tr>`;
+      counterBadge.innerText='0';
+      return;
+    }
+    for(let jobId in data){
+      let job=data[jobId];
+      if(job.Status==='Active'){
+        currentActiveCount++;
+        if(checkIfDateExpired(job.LastDate)){
+          activeExpiredJobs.push({id:jobId,title:job.Title});
+        }
+      }
+      let isChecked=(job.Status==='Active')?'checked':'';
+      let encoded=btoa(unescape(encodeURIComponent(JSON.stringify({...job,JobId:jobId}))));
+      let row=document.createElement('tr');
+      row.className='hover:bg-slate-50 text-[11px] border-b border-slate-100';
+      row.innerHTML=`
+        <td class="px-2.5 py-1 text-center font-mono text-slate-500">${esc(jobId)}</td>
+        <td class="px-2.5 py-1 text-slate-900 font-semibold">${esc(job.Title||'')}</td>
+        <td class="px-2.5 py-1 text-slate-600">${esc(job.Department||'')}</td>
+        <td class="px-2.5 py-1 text-center"><span class="bg-blue-50 border border-blue-200 text-blue-700 text-[10px] font-bold px-1.5 py-0.5 rounded">${esc(job.Location||'N/A')}</span></td>
+        <td class="px-2.5 py-1 text-center text-slate-600">${esc(job.Education||'')}</td>
+        <td class="px-2.5 py-1 text-center">${esc(job.ChallanFee||'0')}</td>
+        <td class="px-2.5 py-1 text-center">${esc(job.ProcessingFee||'0')}</td>
+        <td class="px-2.5 py-1 text-center text-amber-600 font-medium">${esc(job.LastDate||'')}</td>
+        <td class="px-2.5 py-1 flex items-center justify-center gap-1.5">
+          <label class="sm-switch" title="Toggle Status (Active/Inactive)">
+            <input type="checkbox" ${isChecked} onchange="updateAdminStatus('${safe(jobId)}',this.checked)">
+            <span class="sm-slider"></span>
+          </label>
+          <span class="w-[1px] h-3.5 bg-slate-200 block"></span>
+          <button type="button" onclick="editAdminJob('${encoded}')" class="hover:bg-amber-50 text-amber-600 border border-amber-300 px-1.5 py-0.5 rounded transition">Edit</button>
+          <button type="button" onclick="deleteAdminJob('${safe(jobId)}')" class="hover:bg-rose-50 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded transition">Delete</button>
+        </td>
+      `;
+      tableBody.appendChild(row);
+    }
+    counterBadge.innerText=currentActiveCount;
+    if(activeExpiredJobs.length>0){
+      showExpiryNotification(activeExpiredJobs[0].id,activeExpiredJobs[0].title);
+    }
+  });
+}
+function showExpiryNotification(id,title){
+  $('expJobId').innerText=id;
+  $('expJobTitle').innerText=title;
+  $('newExpiryDate').value='';
+  $('expiryModal').classList.remove('hidden');
+}
+function closeExpiryModal(){$('expiryModal').classList.add('hidden')}
+function updateExpiredJobDate(){
+  const id=$('expJobId').innerText;
+  const newDateInput=$('newExpiryDate').value;
+  if(!newDateInput){alert('Please select a valid new date.');return}
+  const formattedNewDate=convertDateToDB(newDateInput);
+  busy(true);
+  db.ref(getCategoryDBPath()+'/'+id).update({LastDate:formattedNewDate},error=>{
+    busy(false);
+    if(!error){
+      alert(`Job ID ${id} deadline updated successfully.`);
+      closeExpiryModal();
+      loadAdminJobs();
+    }else{
+      alert('Database update failed!');
+    }
+  });
+}
+function deleteExpiredJob(){
+  const id=$('expJobId').innerText;
+  if(confirm(`Are you sure you want to permanently delete Job ID ${id}?`)){
+    busy(true);
+    db.ref(getCategoryDBPath()+'/'+id).remove().then(()=>{
+      busy(false);
+      closeExpiryModal();
+      loadAdminJobs();
+    });
+  }
+}
+function updateAdminStatus(jobId,isChecked){
+  let newStatus=isChecked?'Active':'Inactive';
+  busy(true);
+  db.ref(getCategoryDBPath()+'/'+jobId).update({Status:newStatus},error=>{
+    busy(false);
+    if(error)alert('Status update failed! Check connection.');
+  });
+}
+function editAdminJob(encodedJobData){
+  let job=JSON.parse(decodeURIComponent(escape(atob(encodedJobData))));
+  if(getCurrentCategory()==='Banking'&&job.Bank){
+    const bankSelect=$('selectBankField');
+    for(let i=0;i<bankSelect.options.length;i++){
+      if(bankSelect.options[i].text===job.Bank){bankSelect.selectedIndex=i;break}
+    }
+  }
+  $('platform').value=job.Platform||'';
+  $('jobId').value=job.JobId;
+  $('jobTitle').value=job.Title||'';
+  $('department').value=job.Department||'';
+  $('location').value=job.Location||'';
+  $('education').value=job.Education||'';
+  $('experience').value=job.Experience||'';
+  $('lastDate').value=convertDateToInput(job.LastDate);
+  $('jobFee').value=(job.ProcessingFee&&job.ProcessingFee!=='0')?job.ProcessingFee:'';
+  $('challanFee').value=(job.ChallanFee&&job.ChallanFee!=='0')?job.ChallanFee:'';
+  $('alertMessage').value=job.Alert||'';
+  $('editJobResearcher').value=job.Researcher||'';
+
+  syncResearcherSelectionVisibility(true);
+
+  $('editJobId').value=job.JobId;
+  $('editJobStatus').value=job.Status||'Active';
+  $('submitBtn').innerText='Update Job';
+  $('cancelEditBtn').classList.remove('hidden');
+  switchAdminSubTab('add-job-tab',document.querySelectorAll('.admin-tab-btn')[0]);
+}
+function deleteAdminJob(jobId){
+  if(confirm(`Permanently remove Job ID ${jobId}?`)){
+    busy(true);
+    db.ref(getCategoryDBPath()+'/'+jobId).remove().then(()=>busy(false));
+  }
+}
+function resetForm(){
+  $('jobForm').reset();
+  $('editJobId').value='';
+  $('editJobStatus').value='';
+  $('editJobResearcher').value='';
+  syncResearcherSelectionVisibility(false);
+  $('submitBtn').innerText='Save Record';
+  $('cancelEditBtn').classList.add('hidden');
+  $('duplicateWarning').classList.add('hidden');
+  updateCategoryUI();
+  getLatestJobId();
+}
+
 $('attendanceToggle').addEventListener('change',async e=>{
   let value=e.target.checked;busy(true);
   try{
@@ -447,12 +1280,25 @@ $('attendanceToggle').addEventListener('change',async e=>{
   }
 });
 
-function switchTab(id){document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));$(id).classList.add('active');if(id==='income'||id==='completed'||id==='working'||id==='available')refreshData()}
+function switchTab(id){
+  document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));
+  $(id).classList.add('active');
+  if(id==='income'||id==='completed'||id==='working'||id==='available')refreshData();
+  if(id==='jobs-admin'){updateCategoryUI();syncResearcherSelectionVisibility($('editJobId').value!=='');getLatestJobId();loadAdminJobs()}
+}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 document.querySelectorAll('.refresh').forEach(b=>b.addEventListener('click',refreshData));
 $('loginForm').addEventListener('submit',login);
-$('logout').addEventListener('click',async()=>{busy(true);try{await auth.signOut();me=null;meMobile='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value=''}finally{busy(false)}});
+$('logout').addEventListener('click',async()=>{
+  busy(true);
+  try{
+    if(adminListenerRef){adminListenerRef.off();adminListenerRef=null}
+    await auth.signOut();me=null;meMobile='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value='';
+  }finally{Jo
+    busy(false);
+  }
+});
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function safe(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,'')}
 </script></body></html>
-```[cite: 1, 2, 5, 6]
