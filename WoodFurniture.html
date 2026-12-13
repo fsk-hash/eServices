@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Baby Wood Portal - Hussain eServices</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body { font-family: 'Inter', system-ui, sans-serif; height: 100vh; overflow: hidden; }
+        .tab-content { display: none; }
+        .tab-content.active { display: flex; flex-direction: column; flex-grow: 1; }
+        .animated-bg {
+            background: linear-gradient(-45deg, #f1f5f9, #e2e8f0, #f8fafc, #f1f5f9);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+    </style>
+</head>
+<body class="animated-bg text-slate-800 antialiased flex flex-col justify-between m-0 p-0 text-left">
+
+    <!-- Progress Popup Modal -->
+    <div id="progressModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[99] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 p-6 max-w-xs w-full text-center transform transition-all">
+            <div class="relative w-16 h-16 mx-auto mb-4">
+                <div class="absolute inset-0 border-4 border-blue-100 rounded-full"></div>
+                <div class="absolute inset-0 border-4 border-blue-600 rounded-full animate-spin border-t-transparent"></div>
+                <div class="absolute inset-0 flex items-center justify-center text-blue-600">
+                    <i class="fa-solid fa-bolt text-lg animate-pulse"></i>
+                </div>
+            </div>
+            <h4 id="progressTitle" class="text-sm font-bold text-slate-900 mb-1">Processing...</h4>
+            <p id="progressDesc" class="text-xs text-slate-500">Please wait while we update the database.</p>
+        </div>
+    </div>
+
+    <!-- Edit Product Modal -->
+    <div id="editProductModal" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-[90] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 p-5 max-w-2xl w-full max-h-[90vh] overflow-auto">
+            <div class="flex justify-between items-center mb-3 border-b pb-2">
+                <h3 class="text-sm font-bold text-slate-800">Edit Product</h3>
+                <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 text-sm font-bold"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="editProductForm" onsubmit="updateProductData(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                <input type="hidden" id="editKey">
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">Product Auto ID:</label>
+                    <input type="text" id="editProdAutoId" readonly class="w-full px-3 py-1.5 bg-slate-100 border border-slate-300 rounded-lg font-mono font-bold text-slate-700 outline-none">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block font-medium text-slate-600 mb-1">Product Name:</label>
+                    <input type="text" id="editProdName" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">Height:</label>
+                    <input type="number" step="any" id="editProdHeight" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">Width:</label>
+                    <input type="number" step="any" id="editProdWidth" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">Length:</label>
+                    <input type="number" step="any" id="editProdLength" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                </div>
+                <div class="md:col-span-3">
+                    <label class="block font-medium text-slate-600 mb-1">Select Measurement Unit:</label>
+                    <select id="editUnitSelect" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg bg-white outline-none focus:border-blue-500 font-semibold text-slate-700">
+                        <option value="Inches">Inches</option>
+                        <option value="Feet">Feet</option>
+                        <option value="Centimeters">Centimeters</option>
+                        <option value="Meters">Meters</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">Base Price (PKR):</label>
+                    <input type="number" id="editBasePrice" required oninput="calculateEditCustomerValue()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">E-Share (PKR):</label>
+                    <input type="number" id="editEShare" required oninput="calculateEditCustomerValue()" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block font-medium text-slate-600 mb-1">Product Value for Customer:</label>
+                    <input type="text" id="editCustValue" readonly class="w-full px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-700 font-bold rounded-lg outline-none">
+                </div>
+                <div class="md:col-span-3 border-t pt-2 mt-1">
+                    <label class="block font-medium text-slate-600 mb-1">Detail Description:</label>
+                    <textarea id="editDetailDescription" rows="3" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500 text-xs"></textarea>
+                </div>
+                <div class="md:col-span-3 pt-2 border-t flex justify-end gap-2">
+                    <button type="button" onclick="closeEditModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-4 rounded-lg transition text-xs">Cancel</button>
+                    <button type="submit" id="updateSubmitBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-1.5 px-6 rounded-lg transition text-xs">Update Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Login Overlay -->
+    <div id="loginOverlay" class="fixed inset-0 bg-slate-900/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-2xl border border-slate-200 p-6 max-w-sm w-full text-center">
+            <div class="bg-blue-600 w-full py-2 rounded-lg text-white font-bold text-xl mb-3">Baby Wood</div>
+            <h2 class="text-xl font-bold text-slate-900 mb-1">Seller & Admin Portal</h2>
+            <p class="text-xs text-slate-500 mb-4">Enter your credentials to log in</p>
+            <form onsubmit="verifyAuth(event)" class="space-y-3">
+                <input type="text" id="mobileInput" placeholder="Mobile Number (e.g. 03001234567)" required class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500 text-left font-mono">
+                <input type="password" id="passInput" placeholder="Password" required class="w-full px-3 py-2 border rounded-lg text-sm outline-none focus:ring-1 focus:ring-blue-500 text-left font-mono">
+                <button type="submit" id="loginBtn" class="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-lg text-sm transition">Log In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="bg-slate-900 text-white px-4 py-2 flex justify-between items-center w-full shadow-sm shrink-0">
+        <div class="flex items-center gap-2">
+            <div class="bg-blue-600 px-2 py-0.5 rounded font-bold text-sm">Baby Wood</div>
+            <h1 class="text-sm font-bold">Admin & Seller Portal</h1>
+        </div>
+        <span class="inline-flex items-center gap-1 bg-emerald-950 text-emerald-400 text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-800">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Live Mode
+        </span>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="bg-white border-b border-slate-200 w-full flex shrink-0 shadow-sm overflow-x-auto">
+        <button onclick="switchTab('add-product-tab', this)" class="tab-btn flex-1 py-2 px-3 text-center text-xs font-semibold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition-all hover:bg-slate-50 whitespace-nowrap">
+            <i class="fa-solid fa-plus-circle"></i> New Product
+        </button>
+        <button onclick="switchTab('manage-products-tab', this)" class="tab-btn flex-1 py-2 px-3 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+            <i class="fa-solid fa-boxes-stacked"></i> Manage Products
+        </button>
+        <button onclick="switchTab('orders-tab', this)" class="tab-btn flex-1 py-2 px-3 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+            <i class="fa-solid fa-clipboard-list"></i> Orders
+        </button>
+        <button onclick="switchTab('special-sale-tab', this)" class="tab-btn flex-1 py-2 px-3 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+            <i class="fa-solid fa-tags"></i> Special Sale Discount
+        </button>
+        <button onclick="switchTab('business-info-tab', this)" class="tab-btn flex-1 py-2 px-3 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50 whitespace-nowrap">
+            <i class="fa-solid fa-briefcase"></i> Business Info
+        </button>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow w-full p-3 overflow-hidden flex flex-col text-left">
+        
+        <!-- Tab 1: New Product Form -->
+        <div id="add-product-tab" class="tab-content active justify-center overflow-auto">
+            <div class="bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm max-w-4xl mx-auto p-4 w-full">
+                <h3 class="text-sm font-bold text-slate-800 mb-3 border-b pb-2">Add New Product</h3>
+                <form id="productForm" onsubmit="saveProduct(event)" class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+                    
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Product Auto ID:</label>
+                        <input type="text" id="prodAutoId" readonly class="w-full px-3 py-1.5 bg-slate-100 border border-slate-300 rounded-lg font-mono font-bold text-slate-700 outline-none">
+                    </div>
+
+                    <div class="md:col-span-2">
+                        <label class="block font-medium text-slate-600 mb-1">Product Name:</label>
+                        <input type="text" id="prodName" required placeholder="e.g. Indoor Playground Tower" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Height:</label>
+                        <input type="number" step="any" id="prodHeight" required placeholder="Enter height" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Width:</label>
+                        <input type="number" step="any" id="prodWidth" required placeholder="Enter width" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Length:</label>
+                        <input type="number" step="any" id="prodLength" required placeholder="Enter length" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+
+                    <div class="md:col-span-3">
+                        <label class="block font-medium text-slate-600 mb-1">Select Measurement Unit:</label>
+                        <select id="unitSelect" required class="w-full px-3 py-1.5 border border-slate-300 rounded-lg bg-white outline-none focus:border-blue-500 font-semibold text-slate-700">
+                            <option value="">-- Select Measurement Unit --</option>
+                            <option value="Inches">Inches</option>
+                            <option value="Feet">Feet</option>
+                            <option value="Centimeters">Centimeters</option>
+                            <option value="Meters">Meters</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Base Price (PKR):</label>
+                        <input type="number" id="basePrice" required oninput="calculateCustomerValue()" placeholder="0" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">E-Share (PKR):</label>
+                        <input type="number" id="eShare" required oninput="calculateCustomerValue()" placeholder="0" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Product Value for Customer:</label>
+                        <input type="text" id="custValue" readonly class="w-full px-3 py-1.5 bg-emerald-50 border border-emerald-300 text-emerald-700 font-bold rounded-lg outline-none">
+                    </div>
+
+                    <!-- Detail Description Textfield -->
+                    <div class="md:col-span-3 border-t pt-2 mt-1">
+                        <label class="block font-medium text-slate-600 mb-1">Detail Description:</label>
+                        <textarea id="detailDescription" rows="3" placeholder="Enter product detail description here..." class="w-full px-3 py-1.5 border border-slate-300 rounded-lg outline-none focus:border-blue-500 text-xs"></textarea>
+                    </div>
+
+                    <div class="md:col-span-3 border-t pt-2 mt-1">
+                        <label class="block font-medium text-slate-600 mb-2">Select Four Images (Image 1 to 4):</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-2">
+                            <div>
+                                <span class="text-[10px] text-slate-500">Image 1</span>
+                                <input type="file" id="img1" accept="image/*" required class="w-full text-[10px]">
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500">Image 2</span>
+                                <input type="file" id="img2" accept="image/*" required class="w-full text-[10px]">
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500">Image 3</span>
+                                <input type="file" id="img3" accept="image/*" required class="w-full text-[10px]">
+                            </div>
+                            <div>
+                                <span class="text-[10px] text-slate-500">Image 4</span>
+                                <input type="file" id="img4" accept="image/*" required class="w-full text-[10px]">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="md:col-span-3 pt-2 border-t flex justify-end gap-2">
+                        <button type="submit" id="submitBtn" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1.5 px-6 rounded-lg transition text-xs">Save Product</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tab 2: Manage Products Overview -->
+        <div id="manage-products-tab" class="tab-content overflow-hidden">
+            <div class="bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm w-full flex flex-col flex-grow overflow-hidden">
+                <div class="px-4 py-2 border-b border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
+                    <p class="text-xs text-slate-500 font-medium">Baby Wood Active Inventory</p>
+                    <button onclick="loadProducts()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-1 px-3 border border-slate-300 rounded shadow-sm">🔄 Refresh</button>
+                </div>
+                <div class="overflow-auto flex-grow w-full">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[11px] uppercase tracking-wider font-semibold">
+                            <tr>
+                                <th class="px-3 py-2 text-center">ID</th>
+                                <th class="px-3 py-2 text-left">Product Name</th>
+                                <th class="px-3 py-2 text-center">Dimensions (H x W x L)</th>
+                                <th class="px-3 py-2 text-center">Base Price</th>
+                                <th class="px-3 py-2 text-center">E-Share</th>
+                                <th class="px-3 py-2 text-center">Discounted Final Price</th>
+                                <th class="px-3 py-2 text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="productsTableBody" class="text-slate-700 divide-y divide-slate-200 text-xs font-medium">
+                            <tr>
+                                <td colspan="7" class="text-center py-6 text-slate-400">Loading products...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 3: Orders Tab (Cards Layout with City Included) -->
+        <div id="orders-tab" class="tab-content overflow-hidden">
+            <div class="bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm w-full flex flex-col flex-grow overflow-hidden">
+                <div class="px-4 py-2 border-b border-slate-200 bg-slate-50 flex justify-between items-center shrink-0">
+                    <p class="text-xs text-slate-500 font-medium">Wooden Furniture Orders</p>
+                    <button onclick="loadOrders()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-1 px-3 border border-slate-300 rounded shadow-sm">🔄 Refresh Orders</button>
+                </div>
+                <div class="overflow-auto flex-grow w-full p-3">
+                    <div id="ordersContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        <div class="col-span-full text-center py-6 text-slate-400 text-xs">Loading orders...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab 4: Special Sale Discount -->
+        <div id="special-sale-tab" class="tab-content justify-center overflow-auto">
+            <div class="bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm max-w-lg mx-auto p-5 w-full">
+                <h3 class="text-sm font-bold text-slate-800 mb-2 border-b pb-2 flex justify-between items-center">
+                    <span>Apply Special Sale Discount</span>
+                    <label class="inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="saleToggleBtn" onchange="toggleSaleStatus(this.checked)" class="sr-only peer">
+                        <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600 relative"></div>
+                        <span id="saleStatusText" class="ml-2 text-xs font-semibold text-slate-600">OFF</span>
+                    </label>
+                </h3>
+                <p class="text-xs text-slate-500 mb-4">Adding a discount percentage here will automatically update the sale name and discount percentage for all products in the Baby Wood database.</p>
+                <form onsubmit="applySaleDiscount(event)" class="space-y-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Sale Name:</label>
+                        <input type="text" id="saleNameInput" placeholder="e.g. Independence Day Sale" required class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Sale Discount Percentage (Numbers only):</label>
+                        <input type="number" id="saleDiscountInput" placeholder="e.g. 5 or 10" required min="0" max="100" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500 font-mono">
+                    </div>
+                    <button type="submit" id="saleBtn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 rounded-lg text-xs transition shadow-sm">
+                        Apply Discount to All Products
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Tab 5: Business Info -->
+        <div id="business-info-tab" class="tab-content justify-center overflow-auto">
+            <div class="bg-white/90 backdrop-blur-sm rounded-xl border border-slate-200 shadow-sm max-w-lg mx-auto p-5 w-full">
+                <h3 class="text-sm font-bold text-slate-800 mb-2 border-b pb-2">Business Info</h3>
+                <p class="text-xs text-slate-500 mb-4">Update your brand details below to keep your Firebase profile updated.</p>
+                <form onsubmit="updateBusinessInfo(event)" class="space-y-4 text-xs">
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Brand Name:</label>
+                        <input type="text" id="brandNameInput" placeholder="e.g. WoodPopKids" required class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:border-blue-500">
+                    </div>
+                    <div>
+                        <label class="block font-medium text-slate-600 mb-1">Brand Whatsapp:</label>
+                        <!-- 92 Fixed Prefix Container -->
+                        <div class="flex items-center border border-slate-300 rounded-lg overflow-hidden focus-within:border-blue-500 bg-white">
+                            <span class="bg-slate-100 px-3 py-2 text-slate-700 font-mono text-xs border-r border-slate-300 font-bold select-none">
+                                +92
+                            </span>
+                            <input type="text" id="brandWhatsappInput" placeholder="3001234567" required maxlength="10" pattern="[0-9]{10}" oninput="this.value = this.value.replace(/[^0-9]/g, '')" class="w-full px-3 py-2 outline-none font-mono text-xs">
+                        </div>
+                    </div>
+                    <button type="submit" id="updateBusinessBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 rounded-lg text-xs transition shadow-sm">
+                        Update Database
+                    </button>
+                </form>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white/80 border-t border-slate-200 px-4 py-1 text-center text-[10px] text-slate-400 w-full shrink-0">
+        &copy; 2026 Hussain E-Services Portal.
+    </footer>
+
+    <script>
+        const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dplro7rrh/image/upload";
+        const CLOUDINARY_UPLOAD_PRESET = "aip79mfm";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",
+            databaseURL: "https://e-services-1801a-default-rtdb.firebaseio.com",
+            projectId: "e-services-1801a",
+            storageBucket: "e-services-1801a.firebasestorage.app"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+        const auth = firebase.auth();
+
+        let currentUserMobile = "";
+        let allProductsCache = {};
+
+        function showProgress(title, desc) {
+            document.getElementById('progressTitle').innerText = title;
+            document.getElementById('progressDesc').innerText = desc;
+            const modal = document.getElementById('progressModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function hideProgress() {
+            const modal = document.getElementById('progressModal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        function verifyAuth(e) {
+            e.preventDefault();
+            const mobileInput = document.getElementById('mobileInput').value.trim();
+            const passInput = document.getElementById('passInput').value.trim();
+            const loginBtn = document.getElementById('loginBtn');
+
+            loginBtn.innerText = "Authenticating...";
+            loginBtn.disabled = true;
+            showProgress("Logging In...", "Verifying your credentials with Firebase.");
+
+            const formattedEmail = mobileInput + "@gmail.com";
+
+            auth.signInWithEmailAndPassword(formattedEmail, passInput)
+                .then((userCredential) => {
+                    database.ref('Users/' + mobileInput).once('value', (snapshot) => {
+                        loginBtn.innerText = "Log In";
+                        loginBtn.disabled = false;
+                        hideProgress();
+                        const userData = snapshot.val();
+                        if (userData) {
+                            currentUserMobile = mobileInput;
+                            document.getElementById('loginOverlay').remove();
+                            getLatestProductId();
+                            loadProducts();
+                            loadOrders();
+                            checkSaleStatus();
+                            loadBusinessInfo();
+                        } else {
+                            auth.signOut();
+                            alert("Unauthorized User!");
+                        }
+                    });
+                })
+                .catch((error) => {
+                    loginBtn.innerText = "Log In";
+                    loginBtn.disabled = false;
+                    hideProgress();
+                    alert("Login Failed: Incorrect password or mobile number!");
+                });
+        }
+
+        function switchTab(tabId, button) {
+            document.querySelectorAll('.tab-content').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('text-blue-600', 'border-blue-600');
+                btn.classList.add('text-slate-500', 'border-transparent');
+            });
+            document.getElementById(tabId).classList.add('active');
+            button.classList.remove('text-slate-500', 'border-transparent');
+            button.classList.add('text-blue-600', 'border-blue-600');
+            
+            if(tabId === 'orders-tab') {
+                loadOrders();
+            }
+        }
+
+        function getLatestProductId() {
+            database.ref('Shop/WoodPopKids').once('value', (snapshot) => {
+                let data = snapshot.val();
+                let nextNum = 101;
+                if (data) {
+                    let keys = Object.keys(data).map(k => parseInt(k, 10)).filter(k => !isNaN(k));
+                    if (keys.length > 0) {
+                        nextNum = Math.max(...keys) + 1;
+                    }
+                }
+                document.getElementById('prodAutoId').value = nextNum;
+            });
+        }
+
+        function calculateCustomerValue() {
+            const base = parseFloat(document.getElementById('basePrice').value) || 0;
+            const eshare = parseFloat(document.getElementById('eShare').value) || 0;
+            document.getElementById('custValue').value = "PKR " + (base + eshare);
+        }
+
+        function calculateEditCustomerValue() {
+            const base = parseFloat(document.getElementById('editBasePrice').value) || 0;
+            const eshare = parseFloat(document.getElementById('editEShare').value) || 0;
+            document.getElementById('editCustValue').value = "PKR " + (base + eshare);
+        }
+
+        async function uploadImage(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+            const response = await fetch(CLOUDINARY_URL, { method: 'POST', body: formData });
+            const data = await response.json();
+            return data.secure_url;
+        }
+
+        async function saveProduct(e) {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerText = "Uploading Images & Saving...";
+            showProgress("Saving Product", "Uploading images to Cloudinary and writing data to Firebase...");
+
+            try {
+                const img1File = document.getElementById('img1').files[0];
+                const img2File = document.getElementById('img2').files[0];
+                const img3File = document.getElementById('img3').files[0];
+                const img4File = document.getElementById('img4').files[0];
+
+                const img1Url = await uploadImage(img1File);
+                const img2Url = await uploadImage(img2File);
+                const img3Url = await uploadImage(img3File);
+                const img4Url = await uploadImage(img4File);
+
+                const pId = parseInt(document.getElementById('prodAutoId').value, 10);
+                const unit = document.getElementById('unitSelect').value;
+
+                const hVal = document.getElementById('prodHeight').value.trim() + " " + unit;
+                const wVal = document.getElementById('prodWidth').value.trim() + " " + unit;
+                const lVal = document.getElementById('prodLength').value.trim() + " " + unit;
+
+                const base = parseFloat(document.getElementById('basePrice').value) || 0;
+                const eshare = parseFloat(document.getElementById('eShare').value) || 0;
+                const totalPrice = base + eshare;
+                const miscDesc = document.getElementById('detailDescription').value.trim() || "N/A";
+
+                const payload = {
+                    ProductID: pId,
+                    ProductName: document.getElementById('prodName').value,
+                    Height: hVal,
+                    Width: wVal,
+                    Length: lVal,
+                    BasePrice: base,
+                    Eshare: eshare,
+                    CurrentPrice: totalPrice,
+                    Image1: img1Url,
+                    Image2: img2Url,
+                    Image3: img3Url,
+                    Image4: img4Url,
+                    SaleDiscount: 0,
+                    SaleName: "",
+                    MISC: miscDesc
+                };
+
+                await database.ref('Shop/WoodPopKids/' + pId).set(payload);
+                hideProgress();
+                alert("Product saved successfully!");
+                document.getElementById('productForm').reset();
+                getLatestProductId();
+            } catch (error) {
+                hideProgress();
+                alert("Upload error: " + error.message);
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerText = "Save Product";
+            }
+        }
+
+        function loadProducts() {
+            const tableBody = document.getElementById('productsTableBody');
+            database.ref('Shop/WoodPopKids').on('value', (snapshot) => {
+                tableBody.innerHTML = "";
+                let data = snapshot.val();
+                allProductsCache = data || {};
+                if (!data) {
+                    tableBody.innerHTML = `<tr><td colspan="7" class="text-center py-6 text-slate-400">No products found.</td></tr>`;
+                    return;
+                }
+
+                for (let key in data) {
+                    let p = data[key];
+                    let base = parseFloat(p.BasePrice) || 0;
+                    let eshare = parseFloat(p.Eshare) || 0;
+                    let total = base + eshare;
+                    let discount = parseFloat(p.SaleDiscount) || 0;
+                    let finalPrice = total - (total * (discount / 100));
+
+                    let row = document.createElement('tr');
+                    row.className = "hover:bg-slate-50 border-b border-slate-100 text-[11px]";
+                    row.innerHTML = `
+                        <td class="px-3 py-2 text-center font-mono font-bold">${p.ProductID}</td>
+                        <td class="px-3 py-2 font-semibold text-slate-800">${p.ProductName}</td>
+                        <td class="px-3 py-2 text-center">${p.Height || ''} x ${p.Width || ''} x ${p.Length || ''}</td>
+                        <td class="px-3 py-2 text-center">PKR ${base}</td>
+                        <td class="px-3 py-2 text-center">PKR ${eshare}</td>
+                        <td class="px-3 py-2 text-center font-bold text-emerald-600">
+                            PKR ${finalPrice.toFixed(2)} 
+                            ${discount > 0 ? `<span class="text-[9px] bg-rose-100 text-rose-600 px-1 rounded ml-1">(${discount}% off)</span>` : ''}
+                        </td>
+                        <td class="px-3 py-2 text-center space-x-1">
+                            <button onclick="openEditModal('${key}')" class="text-blue-600 hover:bg-blue-50 border border-blue-200 px-2 py-0.5 rounded">Edit</button>
+                            <button onclick="deleteProduct('${key}')" class="text-rose-600 hover:bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">Delete</button>
+                        </td>
+                    `;
+                    tableBody.appendChild(row);
+                }
+            });
+        }
+
+        function openEditModal(key) {
+            const p = allProductsCache[key];
+            if (!p) return;
+
+            document.getElementById('editKey').value = key;
+            document.getElementById('editProdAutoId').value = p.ProductID || '';
+            document.getElementById('editProdName').value = p.ProductName || '';
+
+            let parseValAndUnit = (str) => {
+                if (!str) return {val: '', unit: 'Inches'};
+                let parts = str.split(' ');
+                return { val: parts[0] || '', unit: parts[1] || 'Inches' };
+            };
+
+            let hData = parseValAndUnit(p.Height);
+            let wData = parseValAndUnit(p.Width);
+            let lData = parseValAndUnit(p.Length);
+
+            document.getElementById('editProdHeight').value = hData.val;
+            document.getElementById('editProdWidth').value = wData.val;
+            document.getElementById('editProdLength').value = lData.val;
+            document.getElementById('editUnitSelect').value = hData.unit;
+
+            let base = parseFloat(p.BasePrice) || 0;
+            let eshare = parseFloat(p.Eshare) || 0;
+            document.getElementById('editBasePrice').value = base;
+            document.getElementById('editEShare').value = eshare;
+            document.getElementById('editCustValue').value = "PKR " + (base + eshare);
+            document.getElementById('editDetailDescription').value = p.MISC && p.MISC !== "N/A" ? p.MISC : '';
+
+            const modal = document.getElementById('editProductModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+            const modal = document.getElementById('editProductModal');
+            modal.classList.remove('flex');
+            modal.classList.add('hidden');
+        }
+
+        async function updateProductData(e) {
+            e.preventDefault();
+            const key = document.getElementById('editKey').value;
+            const updateBtn = document.getElementById('updateSubmitBtn');
+            updateBtn.disabled = true;
+            updateBtn.innerText = "Updating...";
+            showProgress("Updating Product", "Writing updated changes to Firebase...");
+
+            try {
+                const unit = document.getElementById('editUnitSelect').value;
+                const hVal = document.getElementById('editProdHeight').value.trim() + " " + unit;
+                const wVal = document.getElementById('editProdWidth').value.trim() + " " + unit;
+                const lVal = document.getElementById('editProdLength').value.trim() + " " + unit;
+
+                const base = parseFloat(document.getElementById('editBasePrice').value) || 0;
+                const eshare = parseFloat(document.getElementById('editEShare').value) || 0;
+                const totalPrice = base + eshare;
+                const miscDesc = document.getElementById('editDetailDescription').value.trim() || "N/A";
+
+                let existingProd = allProductsCache[key] || {};
+                const payload = {
+                    ...existingProd,
+                    ProductName: document.getElementById('editProdName').value,
+                    Height: hVal,
+                    Width: wVal,
+                    Length: lVal,
+                    BasePrice: base,
+                    Eshare: eshare,
+                    CurrentPrice: totalPrice,
+                    MISC: miscDesc
+                };
+
+                await database.ref('Shop/WoodPopKids/' + key).update(payload);
+                hideProgress();
+                closeEditModal();
+                alert("Product updated successfully!");
+            } catch (error) {
+                hideProgress();
+                alert("Update error: " + error.message);
+            } finally {
+                updateBtn.disabled = false;
+                updateBtn.innerText = "Update Product";
+            }
+        }
+
+        function deleteProduct(key) {
+            if (confirm("Are you sure you want to delete this product?")) {
+                database.ref('Shop/WoodPopKids/' + key).remove();
+            }
+        }
+
+        function loadOrders() {
+            const container = document.getElementById('ordersContainer');
+            container.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">Loading orders...</div>`;
+
+            database.ref('Orders').once('value', async (ordersSnapshot) => {
+                let ordersData = ordersSnapshot.val();
+                if (!ordersData) {
+                    container.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">No orders found.</div>`;
+                    return;
+                }
+
+                let usersSnapshot = await database.ref('Users').once('value');
+                let usersData = usersSnapshot.val() || {};
+
+                container.innerHTML = "";
+                let foundOrdersCount = 0;
+
+                for (let mobileKey in ordersData) {
+                    let userOrders = ordersData[mobileKey];
+                    let userProfile = usersData[mobileKey] || {};
+                    let userCity = userProfile.City || userProfile.UserCity || "N/A";
+
+                    for (let orderId in userOrders) {
+                        let order = userOrders[orderId];
+                        let jobType = order.JobType ? order.JobType.toString().replace(/"/g, '').trim() : "";
+
+                        if (jobType === "Wooden Furniture") {
+                            foundOrdersCount++;
+                            let description = order.Description ? order.Description.toString().replace(/"/g, '') : "N/A";
+                            let userName = order.UserName ? order.UserName.toString().replace(/"/g, '') : "N/A";
+                            let mobile = order.Mobile ? order.Mobile.toString().replace(/"/g, '') : mobileKey;
+                            let status = order.Status ? order.Status.toString().replace(/"/g, '') : "Pending";
+
+                            let card = document.createElement('div');
+                            card.className = "bg-white rounded-xl border border-slate-200 p-3 shadow-sm flex flex-col justify-between text-xs";
+                            card.innerHTML = `
+                                <div>
+                                    <div class="flex justify-between items-start mb-2 border-b pb-1.5">
+                                        <span class="font-bold text-slate-800 text-[11px]"><i class="fa-solid fa-box text-blue-600 mr-1"></i> ${description}</span>
+                                        <span class="bg-blue-50 text-blue-600 px-2 py-0.5 rounded font-medium text-[10px]">${userCity}</span>
+                                    </div>
+                                    <div class="space-y-1 mb-3 text-slate-600">
+                                        <p><span class="font-medium text-slate-500">User:</span> ${userName}</p>
+                                        <p><span class="font-medium text-slate-500">Mobile:</span> <span class="font-mono">${mobile}</span></p>
+                                    </div>
+                                </div>
+                                <div class="border-t pt-2 mt-auto flex items-center justify-between gap-1">
+                                    <input type="text" id="status_${mobileKey}_${orderId}" value="${status}" class="px-2 py-1 border border-slate-300 rounded text-xs outline-none font-mono flex-grow focus:border-blue-500">
+                                    <button onclick="updateOrderStatus('${mobileKey}', '${orderId}')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-[11px] font-medium transition shrink-0">Update</button>
+                                </div>
+                            `;
+                            container.appendChild(card);
+                        }
+                    }
+                }
+
+                if (foundOrdersCount === 0) {
+                    container.innerHTML = `<div class="col-span-full text-center py-6 text-slate-400 text-xs">No orders with JobType 'Wooden Furniture' found.</div>`;
+                }
+            });
+        }
+
+        async function updateOrderStatus(mobileKey, orderId) {
+            const inputId = `status_${mobileKey}_${orderId}`;
+            const newStatus = document.getElementById(inputId).value.trim();
+
+            showProgress("Updating Status", "Saving new status to database...");
+            try {
+                await database.ref(`Orders/${mobileKey}/${orderId}`).update({
+                    Status: newStatus
+                });
+                hideProgress();
+                alert("Order status updated successfully!");
+                loadOrders();
+            } catch (err) {
+                hideProgress();
+                alert("Failed to update status: " + err.message);
+            }
+        }
+
+        function checkSaleStatus() {
+            database.ref('Shop/WoodPopKids').once('value', (snapshot) => {
+                let data = snapshot.val();
+                if (data) {
+                    let keys = Object.keys(data);
+                    if (keys.length > 0) {
+                        let firstProd = data[keys[0]];
+                        let discount = parseFloat(firstProd.SaleDiscount) || 0;
+                        const toggleBtn = document.getElementById('saleToggleBtn');
+                        const statusText = document.getElementById('saleStatusText');
+                        
+                        if (discount > 0) {
+                            toggleBtn.checked = true;
+                            statusText.innerText = "ON";
+                            document.getElementById('saleNameInput').value = firstProd.SaleName || "";
+                            document.getElementById('saleDiscountInput').value = discount;
+                        } else {
+                            toggleBtn.checked = false;
+                            statusText.innerText = "OFF";
+                        }
+                    }
+                }
+            });
+        }
+
+        async function toggleSaleStatus(isOn) {
+            const statusText = document.getElementById('saleStatusText');
+            statusText.innerText = isOn ? "ON" : "OFF";
+
+            if (!isOn) {
+                if (!confirm("Are you sure you want to turn OFF the sale? This will reset SaleDiscount to 0 and SaleName to empty for all products.")) {
+                    document.getElementById('saleToggleBtn').checked = true;
+                    statusText.innerText = "ON";
+                    return;
+                }
+
+                showProgress("Updating Sale Status", "Disabling sale for all products...");
+                try {
+                    const snapshot = await database.ref('Shop/WoodPopKids').once('value');
+                    if (snapshot.exists()) {
+                        const products = snapshot.val();
+                        let updates = {};
+                        for (let key in products) {
+                            updates[`Shop/WoodPopKids/${key}/SaleName`] = "";
+                            updates[`Shop/WoodPopKids/${key}/SaleDiscount`] = 0;
+                        }
+                        await database.ref().update(updates);
+                        
+                        document.getElementById('saleNameInput').value = "";
+                        document.getElementById('saleDiscountInput').value = "";
+                        
+                        hideProgress();
+                        alert("Sale disabled for all products successfully!");
+                    }
+                } catch (err) {
+                    hideProgress();
+                    alert("Database update failed: " + err.message);
+                }
+            }
+        }
+
+        async function applySaleDiscount(e) {
+            e.preventDefault();
+            const saleName = document.getElementById('saleNameInput').value.trim();
+            const discountVal = parseInt(document.getElementById('saleDiscountInput').value.trim(), 10) || 0;
+
+            const btn = document.getElementById('saleBtn');
+            btn.disabled = true;
+            btn.innerText = "Applying to Database...";
+            showProgress("Applying Discount", "Updating discount across all database items...");
+
+            try {
+                const snapshot = await database.ref('Shop/WoodPopKids').once('value');
+                if (snapshot.exists()) {
+                    const products = snapshot.val();
+                    let updates = {};
+                    for (let key in products) {
+                        updates[`Shop/WoodPopKids/${key}/SaleName`] = saleName;
+                        updates[`Shop/WoodPopKids/${key}/SaleDiscount`] = discountVal;
+                    }
+                    await database.ref().update(updates);
+                    
+                    document.getElementById('saleToggleBtn').checked = discountVal > 0;
+                    document.getElementById('saleStatusText').innerText = discountVal > 0 ? "ON" : "OFF";
+
+                    hideProgress();
+                    alert("Special sale discount applied to all products successfully!");
+                }
+            } catch (err) {
+                hideProgress();
+                alert("Database update failed: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Apply Discount to All Products";
+            }
+        }
+
+        function loadBusinessInfo() {
+            if (!currentUserMobile) return;
+            database.ref('Users/' + currentUserMobile).once('value', (snapshot) => {
+                const userData = snapshot.val();
+                if (userData) {
+                    if (userData.SellerName) {
+                        document.getElementById('brandNameInput').value = userData.SellerName;
+                    }
+                    if (userData.SellerWhatsapp) {
+                        let wpNum = userData.SellerWhatsapp.toString();
+                        if (wpNum.startsWith("92") && wpNum.length === 12) {
+                            wpNum = wpNum.substring(2);
+                        } else if (wpNum.startsWith("0") && wpNum.length === 11) {
+                            wpNum = wpNum.substring(1);
+                        }
+                        document.getElementById('brandWhatsappInput').value = wpNum;
+                    }
+                }
+            });
+        }
+
+        async function updateBusinessInfo(e) {
+            e.preventDefault();
+            if (!currentUserMobile) {
+                alert("User session not found. Please log in again.");
+                return;
+            }
+
+            const brandName = document.getElementById('brandNameInput').value.trim();
+            const rawWhatsapp = document.getElementById('brandWhatsappInput').value.trim();
+
+            if (rawWhatsapp.length !== 10) {
+                alert("Please enter exactly 10 digits for the WhatsApp number.");
+                return;
+            }
+
+            const fullWhatsapp = "92" + rawWhatsapp;
+            const btn = document.getElementById('updateBusinessBtn');
+
+            btn.disabled = true;
+            btn.innerText = "Updating Database...";
+            showProgress("Updating Business Info", "Saving brand details to Firebase...");
+
+            try {
+                await database.ref('Users/' + currentUserMobile).update({
+                    SellerName: brandName,
+                    SellerWhatsapp: fullWhatsapp
+                });
+                hideProgress();
+                alert("Business Info updated successfully!");
+            } catch (err) {
+                hideProgress();
+                alert("Database update failed: " + err.message);
+            } finally {
+                btn.disabled = false;
+                btn.innerText = "Update Database";
+            }
+        }
+    </script>
+</body>
+</html>
