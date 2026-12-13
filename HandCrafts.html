@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سیلر ایڈمن پورٹل - Hussain E-Services[cite: 1]</title>
+
+    <!-- Tailwind CSS for Responsive Design -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Cropper.js CSS & JS for Image Cropping -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"/>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        body { font-family: system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
+        .cropper-container-box { max-height: 350px; width: 100%; }
+        .hidden-section { display: none !important; }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Piano Notification Sound -->
+    <audio id="pianoSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+
+    <!-- ================= 1. LOGIN SECTION ================= -->
+    <div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
+        <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
+            <div class="text-center mb-6">
+                <div class="bg-indigo-600 text-white font-bold py-2 rounded-xl mb-3 text-lg">Hussain E-Services</div>
+                <h2 class="text-xl font-bold text-gray-800">سیلر و ایڈمن پورٹل لاگ ان</h2>
+                <p class="text-xs text-gray-500 mt-1">E-Services اکاؤنٹ کے ذریعے لاگ ان کریں</p>
+            </div>
+            
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">موبائل نمبر (Mobile Number)</label>
+                    <input type="text" id="mobileInput" required placeholder="مثلاً: 03001234567" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none dir-ltr text-center font-mono">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">پاسورڈ (Password)</label>
+                    <input type="password" id="passwordInput" required placeholder="••••••••" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none dir-ltr text-center font-mono">
+                </div>
+                <button type="submit" id="loginBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold transition shadow-md flex items-center justify-center gap-2">
+                    <span>لاگ ان کریں</span>
+                </button>
+            </form>
+            <div id="loginError" class="mt-4 text-xs text-red-600 bg-red-50 p-3 rounded-xl text-center border border-red-200 hidden"></div>
+        </div>
+    </div>
+
+    <!-- ================= 2. DASHBOARD SECTION ================= -->
+    <div id="dashboardSection" class="hidden-section min-h-screen flex flex-col">
+        
+        <!-- Header -->
+        <header class="bg-indigo-700 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-50">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-store text-xl"></i>
+                <h1 class="text-lg font-bold" id="headerSellerName">سیلر پورٹل</h1>
+            </div>
+            <div class="flex items-center gap-2">
+                <button onclick="enableAudioAndTest()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shadow">
+                    <i class="fa-solid fa-bell"></i> ساؤنڈ آن کریں
+                </button>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
+                    <i class="fa-solid fa-right-from-bracket"></i> لاگ آؤٹ
+                </button>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="bg-white border-b flex overflow-x-auto justify-around text-sm font-medium shadow-sm sticky top-[57px] z-40">
+            <button onclick="switchTab('profile')" id="tab-profile" class="tab-btn px-4 py-3 border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-user"></i> پروفائل
+            </button>
+            <button onclick="switchTab('generate')" id="tab-generate" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-plus-circle"></i> نیا آئٹم
+            </button>
+            <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-boxes-stacked"></i> پراڈکٹس
+            </button>
+            <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-cart-shopping"></i> آرڈرز
+            </button>
+            <button onclick="switchTab('income')" id="tab-income" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
+                <i class="fa-solid fa-wallet"></i> آمدن (Income)
+            </button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="flex-grow p-4 max-w-4xl w-full mx-auto">
+            
+            <!-- Tab 1: Profile -->
+            <section id="content-profile" class="tab-content">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">سیلر / ایڈمن پروفائل کی تفصیلات</h3>
+                    <p class="text-xs text-amber-600 mb-4 bg-amber-50 p-2 rounded-lg border border-amber-200">
+                        <i class="fa-solid fa-info-circle"></i> یاد دہانی: پروفائل کی معلومات میں تبدیلی کا اختیار صرف ایڈمن کے پاس ہے۔
+                    </p>
+                    <div class="space-y-4">
+                        <div>
+                            <label class="text-xs text-gray-500">نام (Name)</label>
+                            <input type="text" id="profName" readonly class="w-full mt-1 p-2.5 bg-gray-100 border rounded-xl font-bold text-gray-700">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500">واٹس ایپ / موبائل نمبر (Mobile)</label>
+                            <input type="text" id="profWhatsapp" readonly class="w-full mt-1 p-2.5 bg-gray-100 border rounded-xl dir-ltr text-left font-semibold text-gray-700">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500">ایڈریس / شہر (City)</label>
+                            <textarea id="profAddress" readonly rows="2" class="w-full mt-1 p-2.5 bg-gray-100 border rounded-xl font-medium text-gray-700"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 2: Generate Product -->
+            <section id="content-generate" class="tab-content hidden-section">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">نئی پراڈکٹ شامل کریں</h3>
+                    
+                    <form id="productForm" class="space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">پراڈکٹ ID (خودکار)</label>
+                                <input type="text" id="prodAutoId" readonly class="w-full p-2.5 bg-gray-100 border rounded-xl font-bold dir-ltr text-left">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">پراڈکٹ کا نام</label>
+                                <input type="text" id="prodName" required placeholder="مثلاً: Wall Decor" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">رنگ (Colour)</label>
+                                <input type="text" id="prodColour" required placeholder="مثلاً: Black" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">سائز (Size)</label>
+                                <input type="text" id="prodSize" required placeholder="مثلاً: 9 Inches" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">آپ کے پراڈکٹ کی قیمت (روپے)</label>
+                                <input type="number" id="prodSellerPrice" required placeholder="مثلاً: 300" oninput="updatePriceCalculation()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">پلیٹ فارم فیس (EShare)</label>
+                                <input type="number" id="prodEsharePrice" value="0" required placeholder="مثلاً: 100" oninput="updatePriceCalculation()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                            </div>
+                            <div class="md:col-span-2">
+                                <div class="mt-2 text-xs text-gray-500 bg-indigo-50 p-3 rounded-xl border border-indigo-100 space-y-1">
+                                    <p>آپ کی حاصل کردہ رقم: <span id="calcSellerPrice" class="font-bold text-green-600">0</span> روپے</p>
+                                    <p>پلیٹ فارم فیس (EShare): <span id="calcEsharePrice" class="font-bold text-indigo-600">0</span> روپے</p>
+                                    <p class="border-t pt-1 font-bold text-gray-800">ڈسپلے پرائس (ڈیٹابیس کے لیے): <span id="calcTotalPrice" class="text-indigo-700">0</span> روپے</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Image Cropping Section -->
+                        <div class="border-t pt-4">
+                            <label class="block text-xs font-semibold text-gray-600 mb-2">پراڈکٹ کی تصویر منتخب کریں</label>
+                            <input type="file" id="imageInput" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                            
+                            <div id="cropArea" class="mt-4 hidden-section">
+                                <div class="cropper-container-box">
+                                    <img id="imageToCrop" class="max-w-full">
+                                </div>
+                                <button type="button" onclick="cropImage()" class="mt-2 bg-gray-800 hover:bg-black text-white text-xs px-4 py-2 rounded-xl transition">
+                                    <i class="fa-solid fa-crop-simple"></i> تصویر کراپ کریں
+                                </button>
+                            </div>
+                            <div id="croppedPreview" class="mt-3 hidden-section">
+                                <p class="text-xs text-green-600 mb-1 font-semibold">پیش نظارہ (Ready to Upload - WebP Format):</p>
+                                <img id="previewImg" class="max-w-[200px] max-h-[200px] object-contain rounded-xl border shadow-sm">
+                            </div>
+                        </div>
+
+                        <button type="submit" id="btnSaveProd" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold shadow-md transition flex items-center justify-center gap-2">
+                            <span>پراڈکٹ جنریٹ کریں</span>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- Tab 3: Products List -->
+            <section id="content-products" class="tab-content hidden-section">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">آپ کی موجودہ پراڈکٹس</h3>
+                    <div id="productsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Dynamic Products -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 4: Orders Management -->
+            <section id="content-orders" class="tab-content hidden-section">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">موصول شدہ آرڈرز</h3>
+                    <div id="ordersList" class="space-y-4">
+                        <!-- Dynamic Orders -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Tab 5: Income Dashboard -->
+            <section id="content-income" class="tab-content hidden-section">
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-6">
+                    <h3 class="text-xl font-bold border-b pb-2 text-indigo-700">آمدن کی تفصیلات (Income Calculation)</h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                        <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
+                            <p class="text-xs text-indigo-600 font-semibold">کل موصول شدہ آرڈرز</p>
+                            <p class="text-2xl font-bold text-indigo-900 mt-1" id="incTotalOrders">0</p>
+                        </div>
+                        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100">
+                            <p class="text-xs text-amber-600 font-semibold">پلیٹ فارم فیس (EShare)</p>
+                            <p class="text-2xl font-bold text-amber-900 mt-1" id="incPlatformFee">Rs. 0</p>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-2xl border border-green-100">
+                            <p class="text-xs text-green-600 font-semibold">آپ کی صافی آمدن (Net Income)</p>
+                            <p class="text-2xl font-bold text-green-900 mt-1" id="incNetSeller">Rs. 0</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Edit Product Modal -->
+    <div id="editModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden-section">
+        <div class="bg-white p-6 rounded-2xl max-w-md w-full">
+            <h3 class="text-lg font-bold mb-4">پراڈکٹ میں ترمیم کریں</h3>
+            <div class="space-y-3 text-sm">
+                <input type="hidden" id="editKey">
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">نام</label>
+                    <input type="text" id="editName" class="w-full p-2 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">رنگ</label>
+                    <input type="text" id="editColour" class="w-full p-2 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">سائز</label>
+                    <input type="text" id="editSize" class="w-full p-2 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">آپ کی رقم (روپے)</label>
+                    <input type="number" id="editSellerPrice" class="w-full p-2 border rounded-xl">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-500 mb-1">پلیٹ فارم فیس (EShare)</label>
+                    <input type="number" id="editEsharePrice" class="w-full p-2 border rounded-xl">
+                </div>
+            </div>
+            <div class="mt-6 flex justify-end gap-2">
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-200 rounded-xl text-xs font-semibold">منسوخ کریں</button>
+                <button onclick="saveProductEdit()" id="btnSaveEdit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1">
+                    <span>محفوظ کریں</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Firebase SDK Compat Setup -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+
+    <script>
+        const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dplro7rrh/image/upload";
+        const CLOUDINARY_UPLOAD_PRESET = "aip79mfm";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",
+            databaseURL: "https://e-services-1801a-default-rtdb.firebaseio.com",
+            projectId: "e-services-1801a",
+            storageBucket: "e-services-1801a.firebasestorage.app"
+        };
+
+        if (!firebase.apps.length) {
+            firebase.initializeApp(firebaseConfig);
+        }
+        
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        // موبائل براؤزرز اور نارمل ویو میں سیشن کو برقرار رکھنے کے لیے پرسسٹینس سیٹ کی گئی ہے
+        auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch((error) => {
+            console.error("Auth persistence error: ", error);
+        });
+
+        let currentSeller = null;
+        let currentUserMobile = "";
+        let cropper = null;
+        let croppedBlobData = null;
+        let finalImageUrl = "https://res.cloudinary.com/dplro7rrh/image/upload/v1784826137/r61raxkoibm246xnbszu.webp";
+        let knownOrders = new Set();
+        let isFirstLoad = true;
+
+        // Reusable Loading Spinner Generator
+        function getLoadingHTML(text = "ڈیٹا لوڈ ہو رہا ہے...") {
+            return `
+                <div class="flex flex-col items-center justify-center p-8 space-y-3 col-span-full">
+                    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600"></i>
+                    <p class="text-xs text-gray-500 font-semibold animate-pulse">${text}</p>
+                </div>
+            `;
+        }
+
+        function cleanVal(str) {
+            if (typeof str === 'string') {
+                return str.replace(/["']/g, '').trim();
+            }
+            return str || "";
+        }
+
+        document.addEventListener("visibilitychange", function() {
+            if (document.visibilityState === 'visible') {
+                firebase.database().goOnline();
+            }
+        });
+
+        // ================= AUTHENTICATION (SELLER & ADMINISTRATOR) =================
+        window.handleLogin = async function(e) {
+            if(e) e.preventDefault();
+
+            const rawMobile = document.getElementById('mobileInput').value;
+            const mobileInput = rawMobile.replace(/[^0-9]/g, '').trim(); 
+            const passInput = document.getElementById('passwordInput').value.trim();
+            const loginBtn = document.getElementById('loginBtn');
+            const errDiv = document.getElementById('loginError');
+
+            errDiv.classList.add('hidden');
+            errDiv.innerHTML = '';
+
+            if (!mobileInput || !passInput) {
+                showError("براہ کرم صحیح نمبر اور پاسورڈ درج کریں۔");
+                return;
+            }
+
+            loginBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> تصدیق کی جا رہی ہے...`;
+            loginBtn.disabled = true;
+
+            const formattedEmail = mobileInput + "@gmail.com";
+
+            try {
+                // سکیورٹی اور موبائل براؤزرز کے لیے سیف ٹائم آؤٹ (15 سیکنڈ)
+                let loginTimeout = setTimeout(() => {
+                    loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
+                    loginBtn.disabled = false;
+                    showError("لاگ ان کا عمل سست یا بلاک ہو گیا ہے۔ براہ کرم نیٹ ورک چیک کر کے دوبارہ کوشش کریں۔");
+                }, 15000);
+
+                const userCredential = await auth.signInWithEmailAndPassword(formattedEmail, passInput);
+                
+                db.ref('Users/' + mobileInput).once('value', (snapshot) => {
+                    clearTimeout(loginTimeout);
+                    loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
+                    loginBtn.disabled = false;
+
+                    if (snapshot.exists()) {
+                        const userData = snapshot.val();
+                        const accountType = cleanVal(userData.AccountType || userData.UserType).toLowerCase();
+                        
+                        if (accountType === 'admin' || accountType === 'administrator' || accountType === 'seller' || accountType === '') {
+                            currentUserMobile = mobileInput;
+                            fetchSellerProfile(mobileInput, userData);
+                        } else {
+                            auth.signOut();
+                            showError("آپ کے اکاؤنٹ کی قسم: '" + accountType + "' ہے، جو لاگ ان کی اہل نہیں ہے۔");
+                        }
+                    } else {
+                        currentUserMobile = mobileInput;
+                        fetchSellerProfile(mobileInput, { SellerName: 'پورٹل صارف', City: 'N/A' });
+                    }
+                }, (error) => {
+                    clearTimeout(loginTimeout);
+                    loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
+                    loginBtn.disabled = false;
+                    showError("ڈیٹابیس ڈیٹا پڑھنے میں مسئلہ: " + error.message);
+                });
+
+            } catch (error) {
+                loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
+                loginBtn.disabled = false;
+                
+                let msg = "لاگ ان ناکام ہوا: ";
+                if (error.code === 'auth/wrong-password') msg += "پاسورڈ غلط ہے۔";
+                else if (error.code === 'auth/user-not-found') msg += "یہ موبائل نمبر رجسٹرڈ نہیں ہے۔";
+                else if (error.code === 'auth/invalid-email') msg += "موبایل نمبر کا فارمیٹ غلط ہے۔";
+                else msg += error.message;
+
+                showError(msg);
+            }
+        };
+
+        function fetchSellerProfile(mobile, userData) {
+            const sellerNameVal = cleanVal(userData.SellerName) || cleanVal(userData.UserName) || cleanVal(userData.Name) || "پورٹل صارف";
+            const cityVal = cleanVal(userData.City) || "N/A";
+            const mobileVal = cleanVal(userData.Mobile) || mobile;
+
+            currentSeller = {
+                Name: sellerNameVal,
+                WhatsApp: mobileVal,
+                Address: cityVal,
+                id: mobile
+            };
+
+            initDashboard();
+        }
+
+        function showError(msg) {
+            const errDiv = document.getElementById('loginError');
+            errDiv.innerHTML = msg;
+            errDiv.classList.remove('hidden');
+        }
+
+        function initDashboard() {
+            document.getElementById('loginSection').classList.add('hidden-section');
+            document.getElementById('dashboardSection').classList.remove('hidden-section');
+
+            document.getElementById('headerSellerName').textContent = currentSeller.Name;
+            document.getElementById('profName').value = currentSeller.Name;
+            document.getElementById('profWhatsapp').value = currentSeller.WhatsApp || currentUserMobile;
+            document.getElementById('profAddress').value = currentSeller.Address || 'N/A';
+
+            generateAutoProductId();
+            requestNotificationPermission();
+            startRealtimeOrderListener();
+        }
+
+        function requestNotificationPermission() {
+            if ("Notification" in window && Notification.permission !== "granted") {
+                Notification.requestPermission();
+            }
+        }
+
+        window.enableAudioAndTest = function() {
+            const audio = document.getElementById('pianoSound');
+            if (audio) {
+                audio.play().then(() => {
+                    showToastNotification("ساؤنڈ آن ہے!", "نیا آرڈر موصول ہونے پر نوٹیفکیشن ساؤنڈ پلے ہوگا۔");
+                }).catch(e => {
+                    alert("ساؤنڈ فعال نہیں ہو سکا: " + e.message);
+                });
+            }
+            requestNotificationPermission();
+        };
+
+        function startRealtimeOrderListener() {
+            db.ref('Orders').on('value', (snapshot) => {
+                if (!snapshot.exists()) return;
+
+                const allOrders = snapshot.val();
+                
+                for (let phoneKey in allOrders) {
+                    const userOrders = allOrders[phoneKey];
+                    for (let orderKey in userOrders) {
+                        const order = userOrders[orderKey];
+                        if (order) {
+                            const cleanSeller = cleanVal(order.Seller);
+                            const cleanSellerMobile = cleanVal(order.SellerMobile);
+                            const currentName = cleanVal(currentSeller.Name);
+                            const currentMobile = cleanVal(currentUserMobile);
+
+                            if (cleanSeller === currentName || cleanSellerMobile === currentMobile || (cleanSeller && currentName && cleanSeller.toLowerCase() === currentName.toLowerCase())) {
+                                const uniqueOrderKey = `${phoneKey}_${orderKey}`;
+
+                                if (!knownOrders.has(uniqueOrderKey)) {
+                                    knownOrders.add(uniqueOrderKey);
+
+                                    if (!isFirstLoad) {
+                                        triggerOrderNotification(order);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                isFirstLoad = false;
+            });
+        }
+
+        function triggerOrderNotification(order) {
+            const audio = document.getElementById('pianoSound');
+            if (audio) {
+                audio.currentTime = 0;
+                let playPromise = audio.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(e => console.log("Audio Error: ", e));
+                }
+            }
+
+            const title = "🚨 نیا آرڈر موصول ہوا ہے!";
+            const bodyText = `خریدار: ${cleanVal(order.Name)}\nتفصیل: ${cleanVal(order.Description) || 'آرڈر'}\nرقم: Rs. ${cleanVal(order.TotalAmount)}`;
+
+            if ("Notification" in window && Notification.permission === "granted") {
+                new Notification(title, { body: bodyText });
+            }
+
+            showToastNotification(title, bodyText);
+        }
+
+        function showToastNotification(title, message) {
+            const toast = document.createElement('div');
+            toast.className = "fixed top-5 left-1/2 transform -translate-x-1/2 bg-indigo-900 text-white p-4 rounded-2xl shadow-2xl z-50 flex items-center gap-4 min-w-[300px] border border-indigo-400 animate-bounce";
+            toast.innerHTML = `
+                <div class="bg-indigo-600 p-3 rounded-xl">
+                    <i class="fa-solid fa-bell text-xl text-yellow-300"></i>
+                </div>
+                <div class="text-right">
+                    <p class="font-bold text-sm">${title}</p>
+                    <p class="text-xs text-indigo-200 mt-1 whitespace-pre-line">${message}</p>
+                </div>
+            `;
+
+            document.body.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 6000);
+        }
+
+        function generateAutoProductId() {
+            document.getElementById('prodAutoId').value = "لوڈ ہو رہا ہے...";
+            db.ref('Shop/HandCrafts').once('value', (snapshot) => {
+                let nextNum = 1;
+                if (snapshot.exists()) {
+                    const products = snapshot.val();
+                    nextNum = Object.keys(products).length + 1;
+                }
+                document.getElementById('prodAutoId').value = `HC${String(nextNum).padStart(3, '0')}`;
+            });
+        }
+
+        window.updatePriceCalculation = function() {
+            const sellerPrice = parseFloat(document.getElementById('prodSellerPrice').value) || 0;
+            const esharePrice = parseFloat(document.getElementById('prodEsharePrice').value) || 0;
+            const totalPrice = sellerPrice + esharePrice;
+
+            document.getElementById('calcSellerPrice').textContent = sellerPrice;
+            document.getElementById('calcEsharePrice').textContent = esharePrice;
+            document.getElementById('calcTotalPrice').textContent = totalPrice;
+        }
+
+        document.getElementById('imageInput').addEventListener('change', function(e) {
+            const files = e.target.files;
+            if (files && files.length > 0) {
+                const file = files[0];
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const img = document.getElementById('imageToCrop');
+                    img.src = event.target.result;
+                    
+                    document.getElementById('cropArea').classList.remove('hidden-section');
+                    document.getElementById('croppedPreview').classList.add('hidden-section');
+
+                    if (cropper) { cropper.destroy(); }
+                    
+                    cropper = new Cropper(img, {
+                        aspectRatio: NaN, 
+                        viewMode: 1,
+                        autoCropArea: 1,
+                        responsive: true,
+                        restore: true,
+                        touchDragZoom: true,
+                        mouseWheelZoom: true
+                    });
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        window.cropImage = function() {
+            if (cropper) {
+                const canvas = cropper.getCroppedCanvas();
+                canvas.toBlob((blob) => {
+                    croppedBlobData = blob;
+                    document.getElementById('previewImg').src = URL.createObjectURL(blob);
+                    
+                    document.getElementById('cropArea').classList.add('hidden-section');
+                    document.getElementById('croppedPreview').classList.remove('hidden-section');
+                }, 'image/webp', 0.92);
+            }
+        }
+
+        async function uploadToCloudinary(blob) {
+            const formData = new FormData();
+            formData.append('file', blob, 'product_image.webp');
+            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+
+            const response = await fetch(CLOUDINARY_URL, { method: 'POST', body: formData });
+            if (!response.ok) throw new Error("Cloudinary Upload Failed");
+            const data = await response.json();
+            return data.secure_url;
+        }
+
+        document.getElementById('productForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btnSaveProd');
+            btn.disabled = true;
+
+            try {
+                if (croppedBlobData) {
+                    btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> تصویر اپلوڈ ہو رہی ہے...`;
+                    finalImageUrl = await uploadToCloudinary(croppedBlobData);
+                }
+
+                btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ڈیٹا محفوظ ہو رہا ہے...`;
+
+                db.ref('Shop/HandCrafts').once('value', async (snapshot) => {
+                    let nextIndex = 1;
+                    if(snapshot.exists()){ nextIndex = Object.keys(snapshot.val()).length + 1; }
+                    
+                    const indexKey = String(nextIndex).padStart(3, '0');
+                    const pId = document.getElementById('prodAutoId').value;
+                    const sellerInputVal = parseFloat(document.getElementById('prodSellerPrice').value) || 0;
+                    const eshareInputVal = parseFloat(document.getElementById('prodEsharePrice').value) || 0;
+
+                    const productPayload = {
+                        Colour: document.getElementById('prodColour').value,
+                        Eshare: eshareInputVal,
+                        ImageURL: finalImageUrl,
+                        Name: document.getElementById('prodName').value,
+                        Note: "N/A",
+                        Price: sellerInputVal + eshareInputVal,
+                        ProductID: pId,
+                        Seller: currentSeller.Name,
+                        SellerMobile: currentUserMobile,
+                        Size: document.getElementById('prodSize').value,
+                        Researcher: currentUserMobile
+                    };
+
+                    await db.ref(`Shop/HandCrafts/${indexKey}`).set(productPayload);
+                    alert("پراڈکٹ کامیابی سے شامل کر دی گئی ہے!");
+                    
+                    document.getElementById('productForm').reset();
+                    document.getElementById('prodEsharePrice').value = "0";
+                    document.getElementById('cropArea').classList.add('hidden-section');
+                    document.getElementById('croppedPreview').classList.add('hidden-section');
+                    croppedBlobData = null;
+                    updatePriceCalculation();
+                    generateAutoProductId();
+
+                    btn.disabled = false;
+                    btn.innerHTML = `<span>پراڈکٹ جنریٹ کریں</span>`;
+                });
+
+            } catch (err) {
+                alert("خرابی: " + err.message);
+                btn.disabled = false;
+                btn.innerHTML = `<span>پراڈکٹ جنریٹ کریں</span>`;
+            }
+        });
+
+        function loadSellerProducts() {
+            const container = document.getElementById('productsList');
+            container.innerHTML = getLoadingHTML("پراڈکٹس لوڈ ہو رہی ہیں...");
+
+            db.ref('Shop/HandCrafts').once('value', (snapshot) => {
+                container.innerHTML = '';
+
+                if (snapshot.exists()) {
+                    const data = snapshot.val();
+                    let count = 0;
+
+                    for (let key in data) {
+                        const item = data[key];
+                        const cleanSellerName = cleanVal(item.Seller);
+                        const cleanSellerMob = cleanVal(item.SellerMobile);
+                        const currentName = cleanVal(currentSeller.Name);
+                        const currentMobile = cleanVal(currentUserMobile);
+
+                        if (cleanSellerName === currentName || cleanSellerMob === currentMobile || (cleanSellerName && currentName && cleanSellerName.toLowerCase() === currentName.toLowerCase())) {
+                            count++;
+                            const eshareVal = parseFloat(item.Eshare) || 0;
+                            const sellerEarn = item.Price - eshareVal;
+                            container.innerHTML += `
+                                <div class="border rounded-2xl p-4 flex gap-4 bg-gray-50 relative items-center shadow-sm">
+                                    <img src="${item.ImageURL}" class="w-20 h-20 object-cover rounded-xl border">
+                                    <div class="flex-grow text-xs space-y-1">
+                                        <p class="font-bold text-sm text-gray-800">${cleanVal(item.Name)}</p>
+                                        <p><span class="text-gray-500">ID:</span> <span class="font-semibold dir-ltr inline-block">${cleanVal(item.ProductID)}</span></p>
+                                        <p><span class="text-gray-500">رنگ:</span> ${cleanVal(item.Colour)} | <span class="text-gray-500">سائز:</span> ${cleanVal(item.Size)}</p>
+                                        <p><span class="text-gray-500">ٹوٹل قیمت:</span> Rs. ${item.Price}</p>
+                                        <p><span class="text-gray-500">EShare:</span> Rs. ${eshareVal}</p>
+                                        <p class="text-green-600 font-bold"><span class="text-gray-500">آپ کا حصہ:</span> Rs. ${sellerEarn}</p>
+                                    </div>
+                                    <div class="flex flex-col gap-2">
+                                        <button onclick="openEditModal('${key}', '${cleanVal(item.Name)}', '${cleanVal(item.Colour)}', '${cleanVal(item.Size)}', ${sellerEarn}, ${eshareVal})" class="bg-indigo-100 text-indigo-700 p-2 rounded-xl text-xs hover:bg-indigo-200">
+                                            <i class="fa-solid fa-pen"></i>
+                                        </button>
+                                        <button onclick="deleteProduct('${key}')" class="bg-red-100 text-red-700 p-2 rounded-xl text-xs hover:bg-red-200">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    if (count === 0) container.innerHTML = `<p class="text-xs text-gray-500 col-span-2 text-center py-4">آپ کی کوئی پراڈکٹ نہیں ملی۔</p>`;
+                } else {
+                    container.innerHTML = `<p class="text-xs text-gray-500 col-span-2 text-center py-4">کوئی پراڈکٹ موجود نہیں ہے۔</p>`;
+                }
+            });
+        }
+
+        window.deleteProduct = function(key) {
+            if (confirm("کیا آپ واقعی اس پراڈکٹ کو ڈیلیٹ کرنا چاہتے ہیں؟")) {
+                db.ref(`Shop/HandCrafts/${key}`).remove().then(() => { loadSellerProducts(); });
+            }
+        }
+
+        window.openEditModal = function(key, name, colour, size, sellerEarn, eshareVal) {
+            document.getElementById('editKey').value = key;
+            document.getElementById('editName').value = name;
+            document.getElementById('editColour').value = colour;
+            document.getElementById('editSize').value = size;
+            document.getElementById('editSellerPrice').value = sellerEarn;
+            document.getElementById('editEsharePrice').value = eshareVal || 0;
+            document.getElementById('editModal').classList.remove('hidden-section');
+        }
+
+        window.closeEditModal = function() {
+            document.getElementById('editModal').classList.add('hidden-section');
+        }
+
+        window.saveProductEdit = function() {
+            const btn = document.getElementById('btnSaveEdit');
+            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> محفوظ ہو رہا ہے...`;
+            btn.disabled = true;
+
+            const key = document.getElementById('editKey').value;
+            const newSellerEarn = parseFloat(document.getElementById('editSellerPrice').value) || 0;
+            const newEshare = parseFloat(document.getElementById('editEsharePrice').value) || 0;
+
+            const updateData = {
+                Name: document.getElementById('editName').value,
+                Colour: document.getElementById('editColour').value,
+                Size: document.getElementById('editSize').value,
+                Eshare: newEshare,
+                Price: newSellerEarn + newEshare
+            };
+
+            db.ref(`Shop/HandCrafts/${key}`).update(updateData).then(() => {
+                btn.innerHTML = `<span>محفوظ کریں</span>`;
+                btn.disabled = false;
+                closeEditModal();
+                loadSellerProducts();
+            }).catch(err => {
+                btn.innerHTML = `<span>محفوظ کریں</span>`;
+                btn.disabled = false;
+                alert("خرابی: " + err.message);
+            });
+        }
+
+        function loadSellerOrders() {
+            const container = document.getElementById('ordersList');
+            container.innerHTML = getLoadingHTML("آرڈرز لوڈ ہو رہے ہیں...");
+
+            db.ref('Orders').on('value', (snapshot) => {
+                container.innerHTML = '';
+                let orderCount = 0;
+
+                if (snapshot.exists()) {
+                    const allOrders = snapshot.val();
+
+                    for (let phoneKey in allOrders) {
+                        const userOrders = allOrders[phoneKey];
+                        for (let orderKey in userOrders) {
+                            const order = userOrders[orderKey];
+                            
+                            if (order) {
+                                const cleanSeller = cleanVal(order.Seller);
+                                const cleanSellerMobile = cleanVal(order.SellerMobile);
+                                const cleanName = cleanVal(order.Name);
+                                const cleanMobile = cleanVal(order.Mobile);
+                                const cleanDesc = cleanVal(order.Description);
+                                const cleanStatus = cleanVal(order.Status);
+                                const cleanTotal = cleanVal(order.TotalAmount);
+                                const cleanSize = cleanVal(order.Size);
+                                const cleanColour = cleanVal(order.Colour);
+                                const cleanOrderNmbr = cleanVal(order.OrderNmbr);
+                                const cleanOrderDate = cleanVal(order.OrderDate);
+
+                                const currentName = cleanVal(currentSeller.Name);
+                                const currentMobile = cleanVal(currentUserMobile);
+
+                                if (cleanSeller === currentName || cleanSellerMobile === currentMobile || (cleanSeller && currentName && cleanSeller.toLowerCase() === currentName.toLowerCase())) {
+                                    orderCount++;
+                                    container.innerHTML += `
+                                        <div class="border rounded-2xl p-4 bg-gray-50 space-y-3 shadow-sm">
+                                            <div class="flex justify-between items-center border-b pb-2">
+                                                <div>
+                                                    <p class="font-bold text-sm">${cleanDesc || 'آرڈر'}</p>
+                                                    <p class="text-xs text-gray-500">آرڈر نمبر: <span class="dir-ltr font-semibold inline-block">${cleanOrderNmbr || orderKey}</span></p>
+                                                </div>
+                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${cleanStatus === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">
+                                                    ${cleanStatus}
+                                                </span>
+                                            </div>
+
+                                            <div class="grid grid-cols-2 text-xs gap-2 text-gray-600">
+                                                <p><span class="font-bold">خریدار:</span> ${cleanName || 'N/A'}</p>
+                                                <p><span class="font-bold">موبایل:</span> ${cleanMobile || 'N/A'}</p>
+                                                <p><span class="font-bold">سائز:</span> ${cleanSize || 'N/A'}</p>
+                                                <p><span class="font-bold">رنگ:</span> ${cleanColour || 'N/A'}</p>
+                                                <p><span class="font-bold">کل رقم:</span> Rs. ${cleanTotal}</p>
+                                                <p><span class="font-bold">تاریخ:</span> ${cleanOrderDate}</p>
+                                            </div>
+
+                                            <div class="flex items-center gap-2 border-t pt-3">
+                                                <label class="text-xs font-semibold text-gray-700">سٹیٹس تبدیل کریں:</label>
+                                                <select onchange="updateOrderStatus('${phoneKey}', '${orderKey}', this.value)" class="text-xs p-2 border rounded-xl bg-white outline-none">
+                                                    <option value="Sent to Administrator" ${cleanStatus === 'Sent to Administrator' ? 'selected' : ''}>Sent to Administrator</option>
+                                                    <option value="In Progress" ${cleanStatus === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                                                    <option value="Dispatched" ${cleanStatus === 'Dispatched' ? 'selected' : ''}>Dispatched</option>
+                                                    <option value="Completed" ${cleanStatus === 'Completed' ? 'selected' : ''}>Completed</option>
+                                                    <option value="Cancelled" ${cleanStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    `;
+                                }
+                            }
+                        }
+                    }
+
+                    if (orderCount === 0) container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">آپ کے لیے کوئی آرڈر موجود نہیں ہے۔</p>`;
+                } else {
+                    container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">کوئی آرڈرز نہیں ملے۔</p>`;
+                }
+            });
+        }
+
+        window.updateOrderStatus = function(phoneKey, orderKey, newStatus) {
+            db.ref(`Orders/${phoneKey}/${orderKey}`).update({ Status: newStatus }).then(() => {
+                alert("آرڈر کا سٹیٹس تبدیل ہو گیا ہے۔");
+            }).catch((e) => {
+                alert("سٹیٹس اپڈیٹ نہیں ہو سکا: " + e.message);
+            });
+        }
+
+        function loadIncomeStats() {
+            document.getElementById('incTotalOrders').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm text-indigo-500"></i>`;
+            document.getElementById('incPlatformFee').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm text-amber-500"></i>`;
+            document.getElementById('incNetSeller').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm text-green-500"></i>`;
+
+            db.ref('Orders').once('value', (snapshot) => {
+                let totalOrders = 0;
+                let platformFee = 0;
+                let netSellerIncome = 0;
+
+                if (snapshot.exists()) {
+                    const allOrders = snapshot.val();
+                    for (let phoneKey in allOrders) {
+                        const userOrders = allOrders[phoneKey];
+                        for (let orderKey in userOrders) {
+                            const order = userOrders[orderKey];
+                            if (order) {
+                                const cleanSeller = cleanVal(order.Seller);
+                                const cleanSellerMobile = cleanVal(order.SellerMobile);
+                                const currentName = cleanVal(currentSeller.Name);
+                                const currentMobile = cleanVal(currentUserMobile);
+
+                                if (cleanSeller === currentName || cleanSellerMobile === currentMobile || (cleanSeller && currentName && cleanSeller.toLowerCase() === currentName.toLowerCase())) {
+                                    totalOrders++;
+                                    const totalAmt = parseFloat(cleanVal(order.TotalAmount)) || 0;
+                                    const eshare = parseFloat(cleanVal(order.Eshare)) || 0;
+                                    platformFee += eshare;
+                                    netSellerIncome += (totalAmt - eshare);
+                                }
+                            }
+                        }
+                    }
+                }
+
+                document.getElementById('incTotalOrders').textContent = totalOrders;
+                document.getElementById('incPlatformFee').textContent = `Rs. ${platformFee}`;
+                document.getElementById('incNetSeller').textContent = `Rs. ${netSellerIncome}`;
+            });
+        }
+
+        window.switchTab = function(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden-section'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('border-indigo-600', 'text-indigo-600');
+                btn.classList.add('text-gray-500', 'border-transparent');
+            });
+
+            document.getElementById(`content-${tabName}`).classList.remove('hidden-section');
+            const activeNav = document.getElementById(`tab-${tabName}`);
+            activeNav.classList.add('border-indigo-600', 'text-indigo-600');
+            activeNav.classList.remove('text-gray-500', 'border-transparent');
+
+            if (tabName === 'products') loadSellerProducts();
+            if (tabName === 'orders') loadSellerOrders();
+            if (tabName === 'income') loadIncomeStats();
+        }
+
+        window.logout = function() {
+            auth.signOut().then(() => {
+                currentSeller = null;
+                currentUserMobile = "";
+                document.getElementById('loginForm').reset();
+                document.getElementById('dashboardSection').classList.add('hidden-section');
+                document.getElementById('loginSection').classList.remove('hidden-section');
+            });
+        }
+    </script>
+</body>
+</html>
