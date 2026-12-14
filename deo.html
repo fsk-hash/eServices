@@ -12,7 +12,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 *{box-sizing:border-box}body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8fafc,#eef2ff);height:100vh;overflow:hidden}
 .glass{background:rgba(255,255,255,.92);backdrop-filter:blur(12px)}.tab{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:11px;color:#64748b;font-size:13px;font-weight:600;text-align:left}.tab.active{background:#1e293b;color:white;box-shadow:0 6px 18px #0f172a22}.panel{display:none}.panel.active{display:block}
-.admin-tab-content{display:none}.admin-tab-content.active{display:flex;flex-direction:column;flex-grow:1}
+.admin-tab-content,.scheme-tab-content{display:none}.admin-tab-content.active,.scheme-tab-content.active{display:flex;flex-direction:column;flex-grow:1}
 #busy{position:fixed;inset:0;z-index:100;background:#0f172ad9;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;color:white;text-align:center}
 .orbit{width:76px;height:76px;border:4px solid #334155;border-top-color:#60a5fa;border-right-color:#34d399;border-radius:50%;animation:spin 1s linear infinite;margin:auto}.orbit:after{content:"";display:block;width:35px;height:35px;border:3px solid #475569;border-bottom-color:#c084fc;border-radius:50%;margin:16px;animation:spin 1.4s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}.shine{height:3px;background:linear-gradient(90deg,transparent,#60a5fa,#34d399,#c084fc,transparent);background-size:200% 100%;animation:shine 1.5s linear infinite}@keyframes shine{to{background-position:200% 0}}
@@ -45,10 +45,10 @@
   </div>
 </div>
 
-<!-- Live Notification for Jobs Update Panels -->
-<div id="customNotification" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-emerald-600 text-white px-5 py-2 rounded-xl shadow-2xl font-semibold text-xs tracking-wide z-50 flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
+<!-- Live Notification Banner -->
+<div id="customNotification" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-emerald-600 text-white px-5 py-2.5 rounded-xl shadow-2xl font-semibold text-xs tracking-wide z-50 flex items-center gap-2 opacity-0 pointer-events-none transition-all duration-300">
   <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
-  Job is Live Now
+  <span id="customNotificationText">Job is Live Now</span>
 </div>
 
 <div id="login" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-md">
@@ -70,7 +70,8 @@
 <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold px-3 mb-2">Workspace</div>
 <button class="tab active" data-tab="dashboard">▦ <span>Dashboard</span></button>
 <button class="tab" data-tab="jobs-admin">⚙ <span>Jobs Update Panels</span></button>
-<button class="tab" data-tab="available">◉ <span>Active Orders</span></button>
+<button class="tab" data-tab="public-schemes">🏛 <span>Public Schemes</span></button>
+<button class="tab" data-tab="available">◉ <span>Available Orders</span></button>
 <button class="tab" data-tab="working">◷ <span>Working On</span></button>
 <button class="tab" data-tab="completed">✓ <span>Completed Jobs</span></button>
 <button class="tab" data-tab="income">৳ <span>My Income</span></button>
@@ -89,7 +90,7 @@
 </section>
 
 <section id="available" class="panel">
- <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Active Orders</h2><p class="text-xs text-slate-500">Active unassigned orders from Orders/Active</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Available Orders</h2><p class="text-xs text-slate-500">Orders with Status = Sent to DEO (Urgent first, then oldest first)</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
  <div id="availableList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
 </section>
 
@@ -104,7 +105,7 @@
 </section>
 
 <section id="income" class="panel">
- <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">My Income</h2><p class="text-xs text-slate-500">Calculated from completed orders (Researcher &amp; Worker roles separated)</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">My Income</h2><p class="text-xs text-slate-500">Calculated from Orders/Completed with PaidAmount &gt; 0 (Researcher &amp; Worker roles separated)</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
  <div class="glass p-3.5 rounded-xl mb-3 flex flex-wrap items-center justify-between gap-2">
   <div><div class="text-[11px] text-slate-500 font-semibold">Total Income (PKR)</div><div id="incomeTotal" class="text-2xl font-extrabold text-emerald-600">0.00</div></div>
   <div class="flex gap-3 text-xs">
@@ -311,14 +312,180 @@
     </div>
   </div>
 </section>
+
+<!-- Public Schemes Section -->
+<section id="public-schemes" class="panel">
+  <div class="glass rounded-xl border border-white shadow-sm overflow-hidden flex flex-col">
+    <div class="bg-slate-900 text-white px-3 py-2 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="bg-indigo-600 px-2 py-0.5 rounded font-bold text-[11px]">Schemes/Public</span>
+        <h2 class="text-xs font-bold">Public Schemes Panel</h2>
+      </div>
+      <span class="inline-flex items-center gap-1 bg-emerald-950 text-emerald-400 text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-800">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Live Mode
+      </span>
+    </div>
+
+    <nav class="bg-white border-b border-slate-200 w-full flex shrink-0">
+      <button type="button" onclick="switchSchemeSubTab('add-scheme-tab', this)" class="scheme-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition-all hover:bg-slate-50">
+        Add New Scheme
+      </button>
+      <button type="button" onclick="switchSchemeSubTab('manage-schemes-tab', this)" class="scheme-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50">
+        Manage Existing Schemes
+      </button>
+    </nav>
+
+    <div class="p-2.5">
+      <!-- Add / Edit Scheme Sub-Tab -->
+      <div id="add-scheme-tab" class="scheme-tab-content active justify-center">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-4xl mx-auto p-3.5 w-full">
+          <form id="schemeForm" onsubmit="publishScheme(event)" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+            <input type="hidden" id="editSchemeNodeId">
+            <input type="hidden" id="existingSchemeImageUrl">
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Scheme Node / SchemeID (Auto):</label>
+              <input type="text" id="schemeIdDisplay" readonly class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Status (سٹیٹس):</label>
+              <select id="schemeStatus" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
+                <option value="Active">Active (ایکٹیو)</option>
+                <option value="Inactive">Inactive (ان ایکٹیو)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Title:</label>
+              <input type="text" id="schemeTitle" required placeholder="Enter scheme title..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Eligibility (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
+              <input type="text" id="schemeEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Documents (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
+              <input type="text" id="schemeDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+                <label class="block font-bold text-slate-700 text-[11px]">LastDate (Last Date to Apply):</label>
+                <div class="flex items-center gap-4 text-[11px] font-semibold">
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="schemeDateMode" id="schemeDateModePicker" value="picker" checked onchange="toggleSchemeDateMode()">
+                    <span>Date Picker</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="radio" name="schemeDateMode" id="schemeDateModeOther" value="other" onchange="toggleSchemeDateMode()">
+                    <span>Other</span>
+                  </label>
+                </div>
+              </div>
+              <div id="schemeDatePickerWrapper">
+                <input type="date" id="schemeLastDatePicker" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+              <div id="schemeDateOtherWrapper" class="hidden">
+                <input type="text" id="schemeLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ChallanFee (Digits Only):</label>
+              <input type="text" id="schemeChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateSchemeTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ProcessingFee (Digits Only):</label>
+              <input type="text" id="schemeProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateSchemeTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 500px Width · WebP · Cloudinary):</label>
+                <input type="file" id="schemeImageInput" accept="image/*" onchange="handleSchemeImageSelect(event)" class="text-xs bg-white border border-slate-300 rounded-lg p-1 w-full sm:w-auto">
+              </div>
+              <div class="flex items-center gap-2.5">
+                <img id="schemeImagePreview" src="" alt="Scheme Preview" class="hidden w-14 h-14 object-cover rounded-lg border border-slate-300 bg-white">
+                <span id="schemeImageInfo" class="text-[11px] text-slate-500 font-medium">No image selected</span>
+              </div>
+            </div>
+
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+              <div class="text-[11px] text-slate-600 font-semibold">
+                TotalAmount: <span id="schemeTotalAmountPreview" class="font-mono text-emerald-700 font-extrabold">0</span>
+                <span class="mx-2 text-slate-300">|</span>
+                Researcher: <span id="schemeResearcherPreview" class="font-mono text-blue-700 font-bold">—</span>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="cancelSchemeEditBtn" onclick="resetSchemeForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded-lg transition text-xs">Cancel</button>
+                <button type="submit" id="publishSchemeBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-5 rounded-lg shadow-sm transition text-xs">Publish Scheme</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- Manage Existing Schemes Sub-Tab -->
+      <div id="manage-schemes-tab" class="scheme-tab-content">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm w-full flex flex-col overflow-hidden">
+          <div class="px-3 py-1.5 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+            <p class="text-xs text-slate-500 font-medium">Live Public Schemes Overview (`Schemes/Public`)</p>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 bg-slate-200 text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded border border-slate-300 shadow-sm">
+                Total Active Schemes: <span id="totalActiveSchemesCount" class="text-blue-600 font-mono ml-1">0</span>
+              </span>
+              <button type="button" onclick="loadPublicSchemes()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-0.5 px-2.5 border border-slate-300 rounded shadow-sm transition">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <div class="overflow-auto w-full">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[11px] uppercase tracking-wider font-semibold">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-center">SchemeID</th>
+                  <th class="px-2.5 py-1.5 text-center">Image</th>
+                  <th class="px-2.5 py-1.5 text-left">Title</th>
+                  <th class="px-2.5 py-1.5 text-center">LastDate</th>
+                  <th class="px-2.5 py-1.5 text-center">ChallanFee</th>
+                  <th class="px-2.5 py-1.5 text-center">ProcessingFee</th>
+                  <th class="px-2.5 py-1.5 text-center">TotalAmount</th>
+                  <th class="px-2.5 py-1.5 text-center">Researcher</th>
+                  <th class="px-2.5 py-1.5 text-center">Status / Actions</th>
+                </tr>
+              </thead>
+              <tbody id="schemesTableBody" class="text-slate-700 divide-y divide-slate-200 text-xs font-medium">
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-slate-400">Fetching public schemes...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 </main></div><footer class="bg-white border-t px-4 py-1.5 text-center text-[10px] text-slate-400">© 2026 E-Services Portal</footer></div>
 
 <script>
 const firebaseConfig={apiKey:"AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",authDomain:"e-services-1801a.firebaseapp.com",databaseURL:"https://e-services-1801a-default-rtdb.firebaseio.com",projectId:"e-services-1801a",storageBucket:"e-services-1801a.firebasestorage.app"};
 firebase.initializeApp(firebaseConfig);const db=firebase.database(),auth=firebase.auth(),storage=firebase.storage();
+
+// Cloudinary configuration from MobileAccessories.html
+const CLOUDINARY_URL="https://api.cloudinary.com/v1_1/dplro7rrh/image/upload";
+const CLOUDINARY_UPLOAD_PRESET="aip79mfm";
+const SCHEMES_DB_PATH="Schemes/Public";
+const SCHEME_BULLET_PREFIX="<br> ★ ";
+
 const allowedRoles=['supervisor','administrator','deo'];
 let me=null,meMobile='',userData=null,orders={},completedOrders={},workerRecord={},paymentShares={},jobSourceRecords={},busyCount=0,attendancePresent=false;
 let notificationTimeout,activeExpiredJobs=[],localJobsCache={},adminListenerRef=null;
+let localSchemesCache={},schemesListenerRef=null,selectedSchemeWebpBlob=null;
+
 const $=id=>document.getElementById(id);
 function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').style.display=busyCount?'flex':'none'}
 function norm(v){let x=String(v??'').trim().replace(/[\s-]/g,'');if(x.startsWith('+92'))x='0'+x.slice(3);else if(x.startsWith('92')&&x.length===12)x='0'+x.slice(2);else if(x.length===10&&x.startsWith('3'))x='0'+x;return x}
@@ -329,6 +496,47 @@ function formatDDMMYYYY(d=new Date()){const dd=String(d.getDate()).padStart(2,'0
 function isAllowedRole(r){const v=String(r||'').trim().toLowerCase();return allowedRoles.includes(v)||v.startsWith('supervisor')}
 function isDeoUser(){return String(me?.role||'').trim().toLowerCase()==='deo'}
 function isAdministratorUser(){return String(me?.role||'').trim().toLowerCase()==='administrator'}
+
+function ensureBulletPrefix(val){
+  const str=String(val??'');
+  if(!str.trim())return SCHEME_BULLET_PREFIX;
+  if(str.startsWith(SCHEME_BULLET_PREFIX))return str;
+  return SCHEME_BULLET_PREFIX+str.trimStart();
+}
+
+function initSchemeBulletField(inputId){
+  const el=$(inputId);
+  if(!el)return;
+  el.value=ensureBulletPrefix(el.value);
+  el.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){
+      e.preventDefault();
+      const start=el.selectionStart??el.value.length;
+      const end=el.selectionEnd??el.value.length;
+      const current=el.value;
+      el.value=current.slice(0,start)+SCHEME_BULLET_PREFIX+current.slice(end);
+      const nextPos=start+SCHEME_BULLET_PREFIX.length;
+      el.setSelectionRange(nextPos,nextPos);
+    }
+  });
+  el.addEventListener('input',()=>{
+    if(!el.value.startsWith(SCHEME_BULLET_PREFIX)){
+      const stripped=el.value.replace(/^(?:<br>\s*★\s*)+/i,'');
+      el.value=SCHEME_BULLET_PREFIX+stripped;
+    }
+  });
+}
+
+initSchemeBulletField('schemeEligibility');
+initSchemeBulletField('schemeDocuments');
+
+function showLiveNotification(msg='Job is Live Now'){
+  const notify=$('customNotification');
+  if($('customNotificationText'))$('customNotificationText').textContent=msg;
+  notify.classList.remove('opacity-0','pointer-events-none');
+  clearTimeout(notificationTimeout);
+  notificationTimeout=setTimeout(()=>{notify.classList.add('opacity-0','pointer-events-none')},2600);
+}
 
 function syncResearcherSelectionVisibility(isEditMode=false){
   const wrapper=$('researcherSelectionWrapper');
@@ -354,6 +562,12 @@ function getDisplayProcessingFee(o){
     if(hasTotalAmount)return cleanVal(o.TotalAmount);
   }
   return cleanVal(o?.ProcessingFee)??'0';
+}
+
+function hasPositivePaidAmount(o){
+  const paidAmt=cleanVal(o?.PaidAmount);
+  if(paidAmt===undefined||paidAmt===null||String(paidAmt).trim()==='')return false;
+  return parseNum(paidAmt)>0;
 }
 
 function getBaseOrderAmount(o){
@@ -452,6 +666,7 @@ async function enterPortal(){
   $('welcomeName').textContent=me.name;
   $('roleCard').textContent=me.accountTypeLabel;
   $('sideMobile').textContent=meMobile;
+  if($('schemeResearcherPreview'))$('schemeResearcherPreview').textContent=meMobile;
   syncResearcherSelectionVisibility(false);
   let s=await db.ref('Users/'+meMobile+'/Status').once('value');
   attendancePresent=s.val()===true;
@@ -466,10 +681,11 @@ async function enterPortal(){
   updateCategoryUI();
   getLatestJobId();
   loadAdminJobs();
+  getNextSchemeId();
+  loadPublicSchemes();
   switchTab('dashboard');
 }
 
-// جاب کی JobID کے مطابق متعلقہ Jobs Update Panel کی کیٹیگری معلوم کریں۔
 function getJobCategoryFromId(jobId){
   const id=String(jobId||'').trim();
   if(/^Bank/i.test(id))return 'Banking';
@@ -479,7 +695,6 @@ function getJobCategoryFromId(jobId){
   return '';
 }
 
-// صرف متعلقہ Jobs کی کیٹیگری برانچز پڑھی جاتی ہیں؛ Source کی ویلیو Jobs/<Category>/<JobID>/Source سے لی جاتی ہے۔
 async function loadJobSourceRecords(orderList=[]){
   const categories=[...new Set(orderList.map(o=>getJobCategoryFromId(o.JobID)).filter(Boolean))];
   jobSourceRecords={};
@@ -511,7 +726,6 @@ async function refreshData(){
     completedOrders=c.val()||{};
     workerRecord=w.val()||{};
     paymentShares=ps.val()||{};
-    // آرڈرز کے JobID کی بنیاد پر Jobs Update Panel سے Source فیلڈ حاصل کریں۔
     const sourceOrders=[...allActiveOrders(),...flattenNode(completedOrders,'Completed')];
     await loadJobSourceRecords(sourceOrders);
     renderAll();
@@ -523,9 +737,7 @@ async function refreshData(){
 function isOrderFromOrdersActiveNode(o){
   if(!o||typeof o!=='object')return false;
   if(o._source!=='Active')return false;
-  // Ensure it is a customer order entry inside Orders/Active/<mobile>/<orderId>
-  // and not a job catalog entry from the Jobs node.
-  const hasOrderIdentity=Boolean(o.OrderID||o.id||o.JobType||o.Mobile||o.mobile);
+  const hasOrderIdentity=Boolean(o.OrderID||o.id||o.JobType||o.Mobile||o.mobile||o.Status);
   const looksLikeJobCatalogEntry=Boolean(o.Title&&!o.OrderID&&!o.JobType&&!o.Mobile);
   return hasOrderIdentity&&!looksLikeJobCatalogEntry;
 }
@@ -573,6 +785,9 @@ function isCompleted(o){
   if(o._source==='Completed')return true;
   return String(o.Status||'').trim().toLowerCase()==='completed';
 }
+function isSentToDEO(o){
+  return String(o?.Status??'').trim().toLowerCase()==='sent to deo';
+}
 function activeMine(){return allActiveOrders().filter(o=>isAssignedToMe(o)&&!isCompleted(o))}
 
 function card(o,actions='',options={}){
@@ -594,10 +809,11 @@ function card(o,actions='',options={}){
   const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Worker Share (Processing Fee): ${Number.isFinite(workerShare)?esc(workerShare):'0'}%</div>`:'';
   const sourceValue=getOrderSource(o);
   const sourceHtml=options.showSource?`<div class="text-[10px] mt-1 ${sourceValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Source:</span> ${esc(sourceValue||'Check from Jobs Update Panel')}</div>`:'';
+  const hasPriorityTag=priority!=='';
   return `<article class="glass border border-white rounded-xl p-2.5 shadow-sm">
     <div class="flex justify-between items-start gap-2">
       <div class="min-w-0">
-        <span class="text-[10px] font-bold uppercase tracking-wide text-blue-600">${esc(o.JobType||'Job')}</span>
+        <span class="text-[10px] font-bold uppercase tracking-wide text-blue-600">${esc(o.JobType||'Order')}</span>
         <h3 class="text-xs font-bold truncate">${esc(o.Description||o.Title||'Order')}</h3>
         ${sourceHtml}
         <p class="text-[11px] text-slate-500 truncate">#${esc(o.id)} · ${esc(customerLabel)}</p>
@@ -605,7 +821,7 @@ function card(o,actions='',options={}){
       </div>
       <div class="flex flex-col items-end gap-1 shrink-0">
         <span class="text-[10px] rounded-full ${isCompleted(o)?'bg-emerald-100 text-emerald-800':'bg-amber-100 text-amber-800'} px-2 py-0.5 font-bold">${esc(statusLabel)}</span>
-        ${String(o.JobType||'').trim()==='Composing'?`<span class="text-[10px] rounded-full ${priority.toLowerCase()==='urgent'?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600'} px-2 py-0.5 font-bold">${esc(priority||'Normal')}</span>`:''}
+        ${hasPriorityTag?`<span class="text-[10px] rounded-full ${priority.toLowerCase()==='urgent'?'bg-red-100 text-red-700':'bg-slate-100 text-slate-600'} px-2 py-0.5 font-bold">${esc(priority)}</span>`:''}
       </div>
     </div>
     <div class="grid grid-cols-3 gap-1.5 text-[11px] mt-2">
@@ -653,20 +869,45 @@ function workingCard(o){
   return card(o,actions,{showSource:true});
 }
 
-function orderStamp(o){let d=String(o.OrderDate||'').split('-');let t=String(o.OrderTime||'00:00').split(':');if(d.length!==3)return 0;return new Date(Number(d[2]),Number(d[1])-1,Number(d[0]),Number(t[0]||0),Number(t[1]||0)).getTime()||0}
+function orderStamp(o){
+  let rawDate=String(o.OrderDate||'').trim();
+  let d=rawDate.includes('/')?rawDate.split('/'):rawDate.split('-');
+  if(d.length!==3)return 0;
+  let day=Number(d[0]),month=Number(d[1]),year=Number(d[2]);
+  if(rawDate.includes('/')&&d[0].length===4){year=Number(d[0]);month=Number(d[1]);day=Number(d[2]);}
+
+  let rawTime=String(o.OrderTime||'00:00').trim();
+  let hours=0,minutes=0,seconds=0;
+  const ampmMatch=rawTime.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(am|pm)?$/i);
+  if(ampmMatch){
+    hours=Number(ampmMatch[1]);
+    minutes=Number(ampmMatch[2]);
+    seconds=Number(ampmMatch[3]||0);
+    const mer=(ampmMatch[4]||'').toLowerCase();
+    if(mer==='pm'&&hours<12)hours+=12;
+    if(mer==='am'&&hours===12)hours=0;
+  }else{
+    const parts=rawTime.split(':');
+    hours=Number(parts[0]||0);
+    minutes=Number(parts[1]||0);
+    seconds=Number(parts[2]||0);
+  }
+  return new Date(year,month-1,day,hours,minutes,seconds).getTime()||0;
+}
 
 function renderAll(){
   let activeAll=allActiveOrders(),mine=activeMine();
+  let completedFromDb=flattenNode(completedOrders,'Completed');
   let completedAll=allCompletedOrders();
   let completed=completedAll.filter(o=>isAssignedToMe(o));
-  let incomeOrders=completedAll.filter(o=>isResearcherMe(o)||isWorkerMe(o));
-  let avail=activeAll.filter(o=>isOrderFromOrdersActiveNode(o)&&isUnassigned(o)&&!isCompleted(o));
+  let incomeOrders=completedFromDb.filter(o=>o._source==='Completed'&&hasPositivePaidAmount(o)&&(isResearcherMe(o)||isWorkerMe(o)));
+
+  let avail=activeAll.filter(o=>isOrderFromOrdersActiveNode(o)&&isSentToDEO(o)&&!isCompleted(o));
   avail.sort((a,b)=>{
-    let au=String(a.JobType||'').trim()==='Composing'&&String(a.Priority||'').trim().toLowerCase()==='urgent'&&String(a.Status||'').trim()==='Sent to Administrator';
-    let bu=String(b.JobType||'').trim()==='Composing'&&String(b.Priority||'').trim().toLowerCase()==='urgent'&&String(b.Status||'').trim()==='Sent to Administrator';
-    if(au!==bu)return au?-1:1;
-    if(au&&bu)return orderStamp(a)-orderStamp(b);
-    return orderStamp(b)-orderStamp(a);
+    const aUrgent=String(a.Priority||'').trim().toLowerCase()==='urgent';
+    const bUrgent=String(b.Priority||'').trim().toLowerCase()==='urgent';
+    if(aUrgent!==bUrgent)return aUrgent?-1:1;
+    return orderStamp(a)-orderStamp(b);
   });
 
   if(mine.length===0){
@@ -680,11 +921,11 @@ function renderAll(){
   $('availableList').innerHTML=avail.length
     ? (!attendancePresent&&me.role==='deo'?'<div class="md:col-span-2 glass rounded-xl p-2.5 text-xs font-semibold text-amber-700">You must mark yourself Present (Status = true) before picking a job.</div>':'')
       +avail.map(o=>card(o,`<button type="button" ${!attendancePresent&&me.role==='deo'?'disabled title="Mark attendance first"':''} onclick="pickJob('${safe(o.mobile)}','${safe(o.id)}')" class="mt-2 w-full rounded-lg ${attendancePresent||me.role!=='deo'?'bg-blue-600 hover:bg-blue-700':'bg-slate-300 cursor-not-allowed'} text-white py-1.5 text-[11px] font-bold">Pick This Job</button>`,{showWorkerShare:true})).join('')
-    : '<div class="md:col-span-2 glass rounded-xl p-4 text-center text-xs text-slate-500">No active orders available./Active.</div>';
+    : '<div class="md:col-span-2 glass rounded-xl p-4 text-center text-xs text-slate-500">No orders with Status "Sent to DEO" available.</div>';
 
   $('workingList').innerHTML=mine.length
     ? mine.map(o=>workingCard(o)).join('')
-    : '<div class="md:col-span-2 glass rounded-xl p-4 text-center text-xs text-slate-500">You have no active assignment. Pick a job from Active Orders.</div>';
+    : '<div class="md:col-span-2 glass rounded-xl p-4 text-center text-xs text-slate-500">You have no active assignment. Pick a job from Available Orders.</div>';
 
   $('completedList').innerHTML=completed.length
     ? completed.map(o=>card(o)).join('')
@@ -699,14 +940,13 @@ function renderAll(){
     const isRes=isResearcherMe(o);
     const isWrk=isWorkerMe(o);
     const baseAmt=getBaseOrderAmount(o);
-    const hasPaid=o?.PaidAmount!==undefined&&o?.PaidAmount!==null&&String(cleanVal(o.PaidAmount)).trim()!=='';
     return `<div class="glass rounded-xl p-2.5 border border-white text-xs">
       <div class="flex justify-between items-center gap-2">
         <span class="text-[11px] font-semibold text-slate-600">#${esc(o.OrderID||o.id)} · ${esc(o.JobType||'Job')}</span>
         <span class="text-[10px] text-slate-400">${esc(o.CompleteDate||o.CompletedDate||'—')}</span>
       </div>
       <div class="font-bold mt-0.5 truncate">${esc(o.Description||o.Title||o.JobType||'Completed order')}</div>
-      <div class="text-[10px] text-slate-500 mt-0.5">${hasPaid?'PaidAmount':'Base'}: PKR ${baseAmt.toFixed(2)}</div>
+      <div class="text-[10px] text-slate-500 mt-0.5">PaidAmount: PKR ${baseAmt.toFixed(2)}</div>
       <div class="mt-2 pt-1.5 border-t border-slate-100 space-y-1 text-[11px]">
         <div class="flex justify-between">
           <span class="text-slate-500">Income as Researcher${isRes?'':' (Not matched)'}:</span>
@@ -722,7 +962,7 @@ function renderAll(){
         </div>
       </div>
     </div>`;
-  }).join('')||'<div class="md:col-span-2 xl:col-span-3 text-xs text-slate-500">No completed orders matched for your mobile number.</div>';
+  }).join('')||'<div class="md:col-span-2 xl:col-span-3 text-xs text-slate-500">No completed orders with PaidAmount &gt; 0 matched for your mobile number.</div>';
 
   $('totalResearcherIncome').textContent=totalResearcher.toFixed(2);
   $('totalWorkerIncome').textContent=totalWorker.toFixed(2);
@@ -936,12 +1176,6 @@ function switchAdminSubTab(tabId,button){
   button.classList.remove('text-slate-500','border-transparent');
   button.classList.add('text-blue-600','border-blue-600');
 }
-function showLiveNotification(){
-  const notify=$('customNotification');
-  notify.classList.remove('opacity-0','pointer-events-none');
-  clearTimeout(notificationTimeout);
-  notificationTimeout=setTimeout(()=>{notify.classList.add('opacity-0','pointer-events-none')},2000);
-}
 function getLatestJobId(){
   if($('editJobId').value)return;
   const dbPath=getCategoryDBPath();
@@ -1088,7 +1322,7 @@ function saveJob(e){
     if(!error){
       resetForm();
       loadAdminJobs();
-      showLiveNotification();
+      showLiveNotification('Job is Live Now');
       if(isEditMode){
         switchAdminSubTab('manage-jobs-tab',document.querySelectorAll('.admin-tab-btn')[1]);
       }
@@ -1256,6 +1490,330 @@ function resetForm(){
   getLatestJobId();
 }
 
+/* ================= PUBLIC SCHEMES LOGIC (Schemes/Public) ================= */
+function switchSchemeSubTab(tabId,button){
+  document.querySelectorAll('.scheme-tab-content').forEach(tab=>tab.classList.remove('active'));
+  document.querySelectorAll('.scheme-tab-btn').forEach(btn=>{
+    btn.classList.remove('text-blue-600','border-blue-600');
+    btn.classList.add('text-slate-500','border-transparent');
+  });
+  $(tabId).classList.add('active');
+  button.classList.remove('text-slate-500','border-transparent');
+  button.classList.add('text-blue-600','border-blue-600');
+}
+
+function toggleSchemeDateMode(){
+  const isOther=$('schemeDateModeOther').checked;
+  if(isOther){
+    $('schemeDatePickerWrapper').classList.add('hidden');
+    $('schemeDateOtherWrapper').classList.remove('hidden');
+  }else{
+    $('schemeDatePickerWrapper').classList.remove('hidden');
+    $('schemeDateOtherWrapper').classList.add('hidden');
+  }
+}
+
+function enforceDigitsOnly(inputEl){
+  const digitsOnly=String(inputEl.value||'').replace(/[^0-9]/g,'');
+  if(inputEl.value!==digitsOnly)inputEl.value=digitsOnly;
+}
+
+function updateSchemeTotalPreview(){
+  const challan=parseInt(String($('schemeChallanFee').value||'0').replace(/[^0-9]/g,''),10)||0;
+  const processing=parseInt(String($('schemeProcessingFee').value||'0').replace(/[^0-9]/g,''),10)||0;
+  $('schemeTotalAmountPreview').textContent=String(challan+processing);
+  $('schemeResearcherPreview').textContent=meMobile||'—';
+}
+
+function getNextSchemeId(){
+  if($('editSchemeNodeId').value)return;
+  db.ref(SCHEMES_DB_PATH).once('value',snapshot=>{
+    const data=snapshot.val();
+    let nextNum=101;
+    if(data&&typeof data==='object'){
+      const nums=[];
+      Object.keys(data).forEach(k=>{
+        const n=parseInt(String(k).replace(/\D/g,''),10);
+        if(!isNaN(n))nums.push(n);
+      });
+      if(nums.length>0){
+        const maxNum=Math.max(...nums);
+        nextNum=maxNum>=101?maxNum+1:101;
+      }
+    }
+    $('schemeIdDisplay').value=String(nextNum);
+  });
+}
+
+function resizeImageToWebp500(file){
+  return new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=event=>{
+      const img=new Image();
+      img.onload=()=>{
+        const targetWidth=500;
+        const scale=targetWidth/img.width;
+        const targetHeight=Math.max(1,Math.round(img.height*scale));
+        const canvas=document.createElement('canvas');
+        canvas.width=targetWidth;
+        canvas.height=targetHeight;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0,targetWidth,targetHeight);
+        canvas.toBlob(blob=>{
+          if(!blob){reject(new Error('Could not convert image to WebP format.'));return;}
+          resolve({blob,width:targetWidth,height:targetHeight});
+        },'image/webp',0.9);
+      };
+      img.onerror=()=>reject(new Error('Invalid image file selected.'));
+      img.src=event.target.result;
+    };
+    reader.onerror=()=>reject(new Error('Failed to read image file.'));
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleSchemeImageSelect(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file){
+    selectedSchemeWebpBlob=null;
+    $('schemeImagePreview').classList.add('hidden');
+    $('schemeImageInfo').textContent='No image selected';
+    return;
+  }
+  try{
+    const {blob,width,height}=await resizeImageToWebp500(file);
+    selectedSchemeWebpBlob=blob;
+    $('schemeImagePreview').src=URL.createObjectURL(blob);
+    $('schemeImagePreview').classList.remove('hidden');
+    $('schemeImageInfo').textContent=`Resized to ${width}×${height}px (WebP)`;
+  }catch(err){
+    selectedSchemeWebpBlob=null;
+    alert(err.message||'Image processing failed.');
+  }
+}
+
+async function uploadSchemeImageToCloudinary(webpBlob){
+  const formData=new FormData();
+  formData.append('file',webpBlob,'scheme_image.webp');
+  formData.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);
+  const response=await fetch(CLOUDINARY_URL,{method:'POST',body:formData});
+  if(!response.ok)throw new Error('Cloudinary image upload failed.');
+  const data=await response.json();
+  return data.secure_url;
+}
+
+async function publishScheme(e){
+  e.preventDefault();
+  const isEdit=$('editSchemeNodeId').value!=='';
+  const nodeId=isEdit?$('editSchemeNodeId').value.trim():$('schemeIdDisplay').value.trim();
+  if(!nodeId){alert('Scheme ID could not be generated.');return;}
+
+  const title=$('schemeTitle').value.trim();
+  const eligibility=ensureBulletPrefix($('schemeEligibility').value).trim();
+  const documents=ensureBulletPrefix($('schemeDocuments').value).trim();
+  const status=$('schemeStatus').value==='Inactive'?'Inactive':'Active';
+
+  let lastDate='';
+  if($('schemeDateModeOther').checked){
+    lastDate=$('schemeLastDateOther').value.trim();
+    if(!lastDate){alert('Please enter LastDate value in Other text box.');$('schemeLastDateOther').focus();return;}
+  }else{
+    const rawDate=$('schemeLastDatePicker').value;
+    if(!rawDate){alert('Please select LastDate from Date Picker.');$('schemeLastDatePicker').focus();return;}
+    lastDate=convertDateToDB(rawDate);
+  }
+
+  const challanDigits=String($('schemeChallanFee').value||'').replace(/[^0-9]/g,'');
+  const processingDigits=String($('schemeProcessingFee').value||'').replace(/[^0-9]/g,'');
+  const challanFee=challanDigits!==''?parseInt(challanDigits,10):0;
+  const processingFee=processingDigits!==''?parseInt(processingDigits,10):0;
+  const totalAmount=challanFee+processingFee;
+
+  busy(true);
+  $('publishSchemeBtn').disabled=true;
+  try{
+    let imageUrl=$('existingSchemeImageUrl').value.trim()||'';
+    if(selectedSchemeWebpBlob){
+      imageUrl=await uploadSchemeImageToCloudinary(selectedSchemeWebpBlob);
+    }
+
+    const researcherMobile=isEdit
+      ?(cleanVal(localSchemesCache?.[nodeId]?.Researcher)||meMobile)
+      :meMobile;
+
+    const schemePayload={
+      ChallanFee:challanFee,
+      Documents:documents,
+      Eligibility:eligibility,
+      ImageURL:imageUrl,
+      LastDate:lastDate,
+      ProcessingFee:processingFee,
+      Researcher:researcherMobile,
+      SchemeID:String(nodeId),
+      Status:status,
+      Title:title,
+      TotalAmount:totalAmount
+    };
+
+    await db.ref(`${SCHEMES_DB_PATH}/${nodeId}`).set(schemePayload);
+    resetSchemeForm();
+    loadPublicSchemes();
+    showLiveNotification('پبلک سکیم مکمل طور پر پبلش ہوچکی ہے۔');
+    alert('پبلک سکیم مکمل طور پر پبلش ہوچکی ہے۔');
+    if(isEdit){
+      switchSchemeSubTab('manage-schemes-tab',document.querySelectorAll('.scheme-tab-btn')[1]);
+    }
+  }catch(err){
+    alert(err.message||'Failed to publish scheme.');
+  }finally{
+    busy(false);
+    $('publishSchemeBtn').disabled=false;
+  }
+}
+
+function loadPublicSchemes(){
+  const tableBody=$('schemesTableBody');
+  const counterBadge=$('totalActiveSchemesCount');
+  if(schemesListenerRef){schemesListenerRef.off();}
+  schemesListenerRef=db.ref(SCHEMES_DB_PATH);
+  schemesListenerRef.on('value',snapshot=>{
+    tableBody.innerHTML='';
+    const data=snapshot.val();
+    localSchemesCache=data||{};
+    let activeCount=0;
+    if(!data||typeof data!=='object'){
+      tableBody.innerHTML=`<tr><td colspan="9" class="text-center py-4 text-slate-400">No public schemes found in Schemes/Public.</td></tr>`;
+      if(counterBadge)counterBadge.textContent='0';
+      return;
+    }
+
+    const keys=Object.keys(data).sort((a,b)=>{
+      const na=parseInt(a,10),nb=parseInt(b,10);
+      if(!isNaN(na)&&!isNaN(nb))return na-nb;
+      return String(a).localeCompare(String(b));
+    });
+
+    keys.forEach(schemeKey=>{
+      const sc=data[schemeKey];
+      if(!sc||typeof sc!=='object')return;
+      const st=String(sc.Status||'Active');
+      if(st.toLowerCase()==='active')activeCount++;
+      const isChecked=st.toLowerCase()==='active'?'checked':'';
+      const imgHtml=sc.ImageURL
+        ? `<img src="${esc(sc.ImageURL)}" alt="${esc(sc.Title||'Scheme')}" class="w-10 h-10 object-cover rounded mx-auto border border-slate-200">`
+        : `<span class="text-[10px] text-slate-400">No Img</span>`;
+      const encoded=btoa(unescape(encodeURIComponent(JSON.stringify({...sc,_nodeKey:schemeKey}))));
+      const tr=document.createElement('tr');
+      tr.className='hover:bg-slate-50 text-[11px] border-b border-slate-100';
+      tr.innerHTML=`
+        <td class="px-2.5 py-1 text-center font-mono font-bold text-slate-700">${esc(sc.SchemeID||schemeKey)}</td>
+        <td class="px-2.5 py-1 text-center">${imgHtml}</td>
+        <td class="px-2.5 py-1 text-slate-900 font-semibold">${esc(sc.Title||'')}</td>
+        <td class="px-2.5 py-1 text-center text-amber-700 font-medium">${esc(sc.LastDate||'')}</td>
+        <td class="px-2.5 py-1 text-center font-mono">${esc(sc.ChallanFee??0)}</td>
+        <td class="px-2.5 py-1 text-center font-mono">${esc(sc.ProcessingFee??0)}</td>
+        <td class="px-2.5 py-1 text-center font-mono font-bold text-emerald-700">${esc(sc.TotalAmount??0)}</td>
+        <td class="px-2.5 py-1 text-center font-mono text-slate-600">${esc(sc.Researcher||'')}</td>
+        <td class="px-2.5 py-1 flex items-center justify-center gap-1.5">
+          <label class="sm-switch" title="Toggle Status (Active/Inactive)">
+            <input type="checkbox" ${isChecked} onchange="updateSchemeStatus('${safe(schemeKey)}',this.checked)">
+            <span class="sm-slider"></span>
+          </label>
+          <span class="w-[1px] h-3.5 bg-slate-200 block"></span>
+          <button type="button" onclick="editPublicScheme('${encoded}')" class="hover:bg-amber-50 text-amber-600 border border-amber-300 px-1.5 py-0.5 rounded transition">Edit</button>
+          <button type="button" onclick="deletePublicScheme('${safe(schemeKey)}')" class="hover:bg-rose-50 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded transition">Delete</button>
+        </td>
+      `;
+      tableBody.appendChild(tr);
+    });
+
+    if(counterBadge)counterBadge.textContent=String(activeCount);
+  });
+}
+
+function updateSchemeStatus(schemeKey,isChecked){
+  const newStatus=isChecked?'Active':'Inactive';
+  busy(true);
+  db.ref(`${SCHEMES_DB_PATH}/${schemeKey}`).update({Status:newStatus},error=>{
+    busy(false);
+    if(error)alert('Failed to update scheme status.');
+  });
+}
+
+function editPublicScheme(encodedData){
+  const sc=JSON.parse(decodeURIComponent(escape(atob(encodedData))));
+  const nodeKey=sc._nodeKey||sc.SchemeID;
+  $('editSchemeNodeId').value=nodeKey;
+  $('schemeIdDisplay').value=sc.SchemeID||nodeKey;
+  $('existingSchemeImageUrl').value=sc.ImageURL||'';
+  $('schemeTitle').value=sc.Title||'';
+  $('schemeEligibility').value=ensureBulletPrefix(sc.Eligibility||'');
+  $('schemeDocuments').value=ensureBulletPrefix(sc.Documents||'');
+  $('schemeStatus').value=String(sc.Status||'Active').toLowerCase()==='inactive'?'Inactive':'Active';
+  $('schemeChallanFee').value=String(sc.ChallanFee??0).replace(/[^0-9]/g,'');
+  $('schemeProcessingFee').value=String(sc.ProcessingFee??0).replace(/[^0-9]/g,'');
+
+  const lastDateStr=String(sc.LastDate||'');
+  if(/^\d{2}-\d{2}-\d{4}$/.test(lastDateStr)){
+    $('schemeDateModePicker').checked=true;
+    $('schemeDateModeOther').checked=false;
+    toggleSchemeDateMode();
+    $('schemeLastDatePicker').value=convertDateToInput(lastDateStr);
+    $('schemeLastDateOther').value='';
+  }else{
+    $('schemeDateModeOther').checked=true;
+    $('schemeDateModePicker').checked=false;
+    toggleSchemeDateMode();
+    $('schemeLastDateOther').value=lastDateStr;
+    $('schemeLastDatePicker').value='';
+  }
+
+  selectedSchemeWebpBlob=null;
+  $('schemeImageInput').value='';
+  if(sc.ImageURL){
+    $('schemeImagePreview').src=sc.ImageURL;
+    $('schemeImagePreview').classList.remove('hidden');
+    $('schemeImageInfo').textContent='Current image kept unless a new image is selected';
+  }else{
+    $('schemeImagePreview').classList.add('hidden');
+    $('schemeImageInfo').textContent='No image selected';
+  }
+
+  updateSchemeTotalPreview();
+  $('publishSchemeBtn').textContent='Update Scheme';
+  $('cancelSchemeEditBtn').classList.remove('hidden');
+  switchSchemeSubTab('add-scheme-tab',document.querySelectorAll('.scheme-tab-btn')[0]);
+}
+
+function deletePublicScheme(schemeKey){
+  if(confirm(`Permanently delete Public Scheme ${schemeKey}?`)){
+    busy(true);
+    db.ref(`${SCHEMES_DB_PATH}/${schemeKey}`).remove().then(()=>{
+      busy(false);
+      getNextSchemeId();
+    });
+  }
+}
+
+function resetSchemeForm(){
+  $('schemeForm').reset();
+  $('editSchemeNodeId').value='';
+  $('existingSchemeImageUrl').value='';
+  $('schemeEligibility').value=SCHEME_BULLET_PREFIX;
+  $('schemeDocuments').value=SCHEME_BULLET_PREFIX;
+  selectedSchemeWebpBlob=null;
+  $('schemeImagePreview').src='';
+  $('schemeImagePreview').classList.add('hidden');
+  $('schemeImageInfo').textContent='No image selected';
+  $('schemeDateModePicker').checked=true;
+  $('schemeDateModeOther').checked=false;
+  toggleSchemeDateMode();
+  $('publishSchemeBtn').textContent='Publish Scheme';
+  $('cancelSchemeEditBtn').classList.add('hidden');
+  updateSchemeTotalPreview();
+  getNextSchemeId();
+}
+
 $('attendanceToggle').addEventListener('change',async e=>{
   let value=e.target.checked;busy(true);
   try{
@@ -1286,6 +1844,7 @@ function switchTab(id){
   $(id).classList.add('active');
   if(id==='income'||id==='completed'||id==='working'||id==='available')refreshData();
   if(id==='jobs-admin'){updateCategoryUI();syncResearcherSelectionVisibility($('editJobId').value!=='');getLatestJobId();loadAdminJobs()}
+  if(id==='public-schemes'){updateSchemeTotalPreview();getNextSchemeId();loadPublicSchemes()}
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 document.querySelectorAll('.refresh').forEach(b=>b.addEventListener('click',refreshData));
@@ -1294,8 +1853,9 @@ $('logout').addEventListener('click',async()=>{
   busy(true);
   try{
     if(adminListenerRef){adminListenerRef.off();adminListenerRef=null}
+    if(schemesListenerRef){schemesListenerRef.off();schemesListenerRef=null}
     await auth.signOut();me=null;meMobile='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value='';
-  }finally{Jo
+  }finally{
     busy(false);
   }
 });
