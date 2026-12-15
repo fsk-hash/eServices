@@ -3,6 +3,10 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>E-Services | Data Entry Portal</title>
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
+<link rel="shortcut icon" href="favicon.png">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
@@ -586,6 +590,14 @@ function getBaseOrderAmount(o){
   return parseNum(rawFee);
 }
 
+function getJobApplicationChargesAmount(o){
+  const processingFee=parseNum(o?.ProcessingFee ?? 0);
+  const jt=String(o?.JobType||'').trim().toLowerCase();
+  const rawShare=jt==='composing'?70:(workerRecord?.PaymentShare ?? paymentShares?.Worker);
+  const sharePct=Number.isFinite(Number(rawShare))?Number(rawShare):50;
+  return processingFee*(sharePct/100);
+}
+
 function isResearcherMe(o){
   const r=norm(cleanVal(o?.Researcher));
   return Boolean(r&&meMobile&&r===norm(meMobile));
@@ -805,8 +817,9 @@ function card(o,actions='',options={}){
   const paidTag=(o?.PaidAmount!==undefined&&o?.PaidAmount!==null&&String(cleanVal(o.PaidAmount)).trim()!=='')?'Paid Amt':'Proc. Fee';
   const fileUrl=String(o.FileURL||o.WorkerFileURL||'').trim();
   const statusLabel=isCompleted(o)?'Completed':(o.Status||'Pending');
-  const workerShare=Number(paymentShares?.Worker);
-  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Worker Share (Processing Fee): ${Number.isFinite(workerShare)?esc(workerShare):'0'}%</div>`:'';
+  const workerAmount=getJobApplicationChargesAmount(o);
+  const formattedAmount=Number.isInteger(workerAmount)?String(workerAmount):workerAmount.toFixed(2);
+  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Job Application Charges: Rs. ${esc(formattedAmount)}</div>`:'';
   const sourceValue=getOrderSource(o);
   const sourceHtml=options.showSource?`<div class="text-[10px] mt-1 ${sourceValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Source:</span> ${esc(sourceValue||'Check from Jobs Update Panel')}</div>`:'';
   const hasPriorityTag=priority!=='';
@@ -1862,3 +1875,7 @@ $('logout').addEventListener('click',async()=>{
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function safe(v){return String(v).replace(/[^a-zA-Z0-9_-]/g,'')}
 </script></body></html>
+
+
+
+
