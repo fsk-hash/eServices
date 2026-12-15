@@ -133,7 +133,7 @@ button{cursor:pointer}.hidden{display:none!important}
 
 <section id="orders" class="view">
  <div class="head"><div><h2>Orders</h2><p>Live Firebase orders — newest first</p></div><button class="btn green" id="soundBtn" onclick="enableSound()">🔊 Enable notification sound</button></div>
- <div class="card panel"><div class="order-categories" id="orderBucketTabs"><button class="order-cat-btn active" data-bucket="Active" onclick="setOrderBucket('Active')">Active</button><button class="order-cat-btn" data-bucket="Completed" onclick="setOrderBucket('Completed')">Completed</button></div><div class="toolbar"><div class="search"><span>⌕</span><input id="orderQ" placeholder="Search order, customer, mobile, job…" oninput="renderOrders()"></div><select id="orderSt" onchange="renderOrders()"><option value="all">All statuses</option><option>Sent to Administrator</option><option>In Progress</option><option>Completed</option><option value="__other__">Other</option></select></div><div id="orderCategories" class="order-categories"></div><div id="orderList" class="order-list" style="margin-top:10px"></div></div>
+ <div class="card panel"><div class="order-categories" id="orderBucketTabs"><button class="order-cat-btn active" data-bucket="Active" onclick="setOrderBucket('Active')">Active</button><button class="order-cat-btn" data-bucket="Completed" onclick="setOrderBucket('Completed')">Completed</button></div><div class="toolbar"><div class="search"><span>⌕</span><input id="orderQ" placeholder="Search order, customer, mobile, job…" oninput="renderOrders()"></div><select id="orderSt" onchange="renderOrders()"><option value="all">All statuses</option><option>Sent to Administrator</option><option>Sent to DEO</option><option>Completed</option><option value="__other__">Other</option></select></div><div id="orderCategories" class="order-categories"></div><div id="orderList" class="order-list" style="margin-top:10px"></div></div>
 </section>
 
 <section id="feedback" class="view">
@@ -510,7 +510,7 @@ async function persistOrderUpdate(mobile,id,record){
 function orderTime(o){const id=clean(o.id||o.OrderID);if(/^\d{14}$/.test(id)){const y=+id.slice(4,8),m=+id.slice(2,4),day=+id.slice(0,2),hh=+id.slice(8,10),mm=+id.slice(10,12),ss=+id.slice(12,14);return new Date(y,m-1,day,hh,mm,ss).getTime()}const d=new Date(clean(o.OrderDate)+" "+clean(o.OrderTime));return isNaN(d)?0:d.getTime()}
 function updateDashboard(){const j=flattenJobs(),o=flattenOrders(),shop=Object.values(obj(DB.Shop)).reduce((n,v)=>n+Object.keys(obj(v)).length,0),up=Object.keys(obj(DB.UserUploads)).length;$("#cJobs").textContent=j.length;$("#cOrders").textContent=o.length;$("#cUsers").textContent=Object.keys(obj(DB.Users)).length;$("#cUsersToday").textContent=String(Object.values(obj(DB.Users)).filter(v=>lastSeen(obj(v)).cls==="today").length);$("#cShop").textContent=shop;$("#cUploads").textContent=up}
 function renderAll(){updateDashboard();renderJobs();renderOrders(false);renderUsers();renderShop();renderContacts();renderUploads();renderVisits();renderHijri();renderPayments();renderFeedback();renderSchemes();if(document.getElementById("accounts"))renderAccounts()}
-function badge(s){const x=clean(s),c=x==="Active"||x==="Completed"?"green":x==="In Progress"||x==="Sent to Administrator"?"amber":x==="Inactive"?"gray":"blue";return `<span class="badge ${c}">${esc(x||"—")}</span>`}
+function badge(s){const x=clean(s),c=x==="Active"||x==="Completed"?"green":x==="Sent to DEO"||x==="Sent to Administrator"?"amber":x==="Inactive"?"gray":"blue";return `<span class="badge ${c}">${esc(x||"—")}</span>`}
 
 function renderJobs(){
  // Some unified-admin layouts embed Jobs Administration in a separate container; do not throw if the legacy table is absent.
@@ -522,7 +522,7 @@ function renderJobs(){
 
 window.renderJobs=renderJobs;
 
-const STANDARD_ORDER_STATUSES=["Sent to Administrator","In Progress","Completed"];
+const STANDARD_ORDER_STATUSES=["Sent to Administrator","Sent to DEO","Completed"];
 
 function orderStatusControl(x){
  const cur=clean(x.Status)||"Sent to Administrator";
