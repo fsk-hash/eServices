@@ -941,7 +941,7 @@ async function saveUserChanges() {
   }
 }
 
-// 4. ORDERS RENDER + USERUPLOADS COUNT & UPLOAD MODAL
+// 4. ORDERS RENDER + USERUPLOADS COUNT & UPLOAD MODAL + ADMIN DELETE ORDER
 function setOrderCat(cat) {
   currentOrderCat = cat;
   $('btnOrderActive').className = cat === 'active'
@@ -1004,7 +1004,7 @@ function renderOrders() {
   const statusOptions = [
     'Sent to Administrator',
     'Process Started',
-    'Sent to DEO',
+    'Waiting for Payment',
     'Waiting for Documents',
     'Completed',
     'Other'
@@ -1059,6 +1059,11 @@ function renderOrders() {
             <button onclick="updateOrderStatus('${esc(o.path)}', '${uid}')" class="sm:ml-auto w-full sm:w-auto px-4 py-2 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-bold transition">
               Update Status
             </button>
+            ${isAdmin ? `
+            <button type="button" onclick="deleteOrder('${esc(o.path)}', '${esc(o.orderId)}')" class="w-full sm:w-auto px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
+              Delete Order
+            </button>
+            ` : ''}
           </div>
         </div>
       `;
@@ -1100,6 +1105,25 @@ function renderOrders() {
       </div>
     `;
   }).join('');
+}
+
+async function deleteOrder(dbPath, orderId) {
+  if (!isAdmin) {
+    alert('صرف Administrator ہی آرڈر ڈلیٹ کر سکتا ہے۔');
+    return;
+  }
+  if (!confirm(`کیا آپ واقعی آرڈر #${orderId} کو ہمیشہ کے لیے ڈلیٹ کرنا چاہتے ہیں؟`)) return;
+
+  busy(true, 'Deleting Order...');
+  try {
+    await db.ref(dbPath).remove();
+    await refreshAll();
+    showToast(`Order #${orderId} deleted successfully.`);
+  } catch (err) {
+    alert('Error deleting order: ' + err.message);
+  } finally {
+    busy(false);
+  }
 }
 
 function openUploadFilesModal(mob, uName) {
