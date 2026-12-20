@@ -28,7 +28,7 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
 </head>
 <body class="text-slate-800">
 
-<!-- Progress Popup Overlay (From DEO Portal) -->
+<!-- Progress Popup Overlay -->
 <div id="busy">
   <div class="px-4">
     <div class="orbit"></div>
@@ -74,11 +74,10 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
     </div>
   </header>
 
-  <!-- Mobile Backdrop for Sidebar -->
   <div id="sidebarBackdrop" onclick="closeSidebar()" class="fixed inset-0 bg-slate-950/50 z-30 hidden lg:hidden"></div>
 
   <div class="flex flex-1 min-h-0 relative">
-    <!-- Left Sidebar Menu (Responsive Drawer on Mobile) -->
+    <!-- Left Sidebar Menu -->
     <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-white border-r border-slate-200 p-4 flex flex-col gap-1.5 shrink-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-in-out">
       <div class="flex items-center justify-between px-3 mb-2">
         <span class="text-[10px] uppercase tracking-widest text-slate-400 font-bold">Navigation Menu</span>
@@ -87,6 +86,7 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
       <button class="tab active" data-tab="dashboard">▦ <span>Dashboard</span></button>
       <button class="tab" data-tab="users">👥 <span>Users Management</span></button>
       <button class="tab" data-tab="orders">📦 <span>Orders</span></button>
+      <button class="tab" data-tab="place_order">🛒 <span>Place Order</span></button>
       <button class="tab" data-tab="jobs">💼 <span>Jobs</span></button>
       <button class="tab" data-tab="feedbacks">💬 <span>Feedbacks</span></button>
       <button class="tab" data-tab="password_recovery">🔐 <span>Password Recovery</span></button>
@@ -151,17 +151,16 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
         </div>
       </section>
 
-      <!-- 2. USERS PANEL (Single Unified Search Bar) -->
+      <!-- 2. USERS PANEL -->
       <section id="users" class="panel">
         <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold">Users Management</h2>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Search by Name, Phone, City, or AccountType and update user profile fields.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Sorted by latest LastSeen date & time. Search by Name, Phone, City, or AccountType.</p>
           </div>
           <span id="userCountBadge" class="px-3 py-1.5 rounded-full bg-blue-100 text-blue-800 text-xs font-bold">0 Users</span>
         </div>
 
-        <!-- Single Unified Search Bar -->
         <div class="glass border border-white rounded-2xl p-3 sm:p-4 shadow-sm mb-5">
           <input id="searchUserUnified" oninput="renderUsers()" placeholder="Search by Name, Phone Number, City, or AccountType..." class="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-blue-500">
         </div>
@@ -183,6 +182,150 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
         </div>
 
         <div id="ordersContainer" class="space-y-4"></div>
+      </section>
+
+      <!-- 3B. PLACE ORDER PANEL (Supervisor & Administrator) -->
+      <section id="place_order" class="panel">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold">Place Order</h2>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Create customer orders under <span class="font-mono text-blue-700 font-semibold">Orders/Active/{Mobile}/{OrderID}</span> using <span class="font-mono">ddMMyyyyhhmmss</span> format.</p>
+          </div>
+          <span id="placeOrderRoleBadge" class="px-3 py-1.5 rounded-full bg-slate-900 text-white text-xs font-bold">Role</span>
+        </div>
+
+        <!-- Administrator Sub-Tabs -->
+        <div id="adminPlaceOrderSubTabs" class="hidden flex flex-wrap gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 shadow-sm mb-5 w-fit">
+          <button id="subTabCreateOrder" type="button" onclick="switchPlaceOrderSubTab('create')" class="px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition">
+            ➕ Create New Order
+          </button>
+          <button id="subTabManageOrders" type="button" onclick="switchPlaceOrderSubTab('manage')" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition">
+            🛠 Manage Existing Orders
+          </button>
+        </div>
+
+        <!-- Sub-view 1: Create New Order Form -->
+        <div id="createOrderView" class="glass border border-white rounded-3xl p-5 sm:p-7 shadow-sm max-w-4xl">
+          <form id="placeOrderForm" onsubmit="submitNewOrder(event)" class="space-y-5">
+            <!-- Step 1: Customer Mobile + Live Lookup -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end bg-slate-50/90 border border-slate-200/80 rounded-2xl p-4">
+              <div class="lg:col-span-6">
+                <label for="poCustomerMobile" class="block text-xs font-bold text-slate-700 mb-1.5">Customer Mobile Number *</label>
+                <input
+                  id="poCustomerMobile"
+                  type="tel"
+                  required
+                  oninput="lookupOrderCustomer()"
+                  placeholder="03001234567"
+                  class="w-full border border-slate-300 bg-white rounded-xl px-4 py-3 text-sm font-mono font-semibold outline-none focus:ring-2 focus:ring-blue-500"
+                >
+              </div>
+              <div class="lg:col-span-6">
+                <div id="poCustomerLookupBox" class="rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs min-h-[46px] flex items-center">
+                  <span class="text-slate-400">کسٹمر کا موبائل نمبر لکھیں تاکہ نام اور شہر کنفرم ہو سکے۔</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: Hidden until customer exists in Users node -->
+            <div id="poCustomerVerifiedFields" class="hidden space-y-5">
+              <div>
+                <label for="poJobType" class="block text-xs font-bold text-slate-700 mb-1.5">Job Type *</label>
+                <select id="poJobType" onchange="onJobTypeChange()" class="w-full border border-slate-300 bg-white rounded-xl px-4 py-3 text-sm font-bold outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="">-- Select Job Type --</option>
+                  <option value="Online Job Apply">Online Job Apply</option>
+                  <option value="Composing">Composing</option>
+                </select>
+              </div>
+
+              <!-- COMPOSING FIELDS -->
+              <div id="poComposingSection" class="hidden space-y-4 bg-blue-50/40 border border-blue-200/70 rounded-2xl p-4 sm:p-5">
+                <h3 class="text-sm font-extrabold text-blue-900">Composing Order Details</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div>
+                    <label for="poPriority" class="block text-xs font-bold text-slate-700 mb-1">Priority *</label>
+                    <select id="poPriority" onchange="calculateComposingPrice()" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                      <option value="Normal">Normal</option>
+                      <option value="Urgent">Urgent</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="poLanguage" class="block text-xs font-bold text-slate-700 mb-1">Language *</label>
+                    <select id="poLanguage" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                      <option value="English">English</option>
+                      <option value="Urdu">Urdu</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="poDocFormat" class="block text-xs font-bold text-slate-700 mb-1">Document Format *</label>
+                    <select id="poDocFormat" onchange="calculateComposingPrice()" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500"></select>
+                  </div>
+                  <div>
+                    <label for="poNumPages" class="block text-xs font-bold text-slate-700 mb-1">Number of Pages *</label>
+                    <input id="poNumPages" type="number" min="1" value="1" oninput="calculateComposingPrice()" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Base Rate (PriceList)</label>
+                    <div id="poBaseRateDisplay" class="border border-slate-200 bg-white rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-slate-800">0</div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Total Amount</label>
+                    <div id="poTotalAmountDisplay" class="border border-emerald-200 bg-emerald-50 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-emerald-800">0</div>
+                  </div>
+                </div>
+
+                <!-- Shown only if fetched PriceList price is 0 -->
+                <div id="poCustomPriceBox" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3.5">
+                  <label for="poCustomPriceInput" class="block text-xs font-bold text-amber-900 mb-1">
+                    PriceList میں قیمت 0 ہے — براہ کرم قیمت درج کریں *
+                  </label>
+                  <input id="poCustomPriceInput" type="number" min="0" step="any" oninput="calculateComposingPrice()" placeholder="Enter price..." class="w-full sm:w-64 border border-amber-400 bg-white rounded-xl px-3.5 py-2 text-sm font-bold outline-none focus:ring-2 focus:ring-amber-500">
+                </div>
+
+                <div>
+                  <label for="poSampleFile" class="block text-xs font-bold text-slate-700 mb-1">Upload Sample (Optional — saves as SampleURL, else "Not Provided")</label>
+                  <input id="poSampleFile" type="file" class="w-full border border-slate-300 bg-white rounded-xl px-3 py-2 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-blue-600 file:text-white hover:file:bg-blue-700">
+                </div>
+              </div>
+
+              <!-- ONLINE JOB APPLY FIELDS -->
+              <div id="poOnlineJobSection" class="hidden space-y-4 bg-indigo-50/40 border border-indigo-200/70 rounded-2xl p-4 sm:p-5">
+                <h3 class="text-sm font-extrabold text-indigo-900">Online Job Apply Details</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="poJobTitle" class="block text-xs font-bold text-slate-700 mb-1">Job Title *</label>
+                    <select id="poJobTitle" onchange="onJobTitleChange()" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                  </div>
+                  <div>
+                    <label for="poJobDepartment" class="block text-xs font-bold text-slate-700 mb-1">Department *</label>
+                    <select id="poJobDepartment" onchange="onJobDepartmentChange()" class="w-full border border-slate-300 bg-white rounded-xl px-3.5 py-2.5 text-sm font-semibold outline-none focus:ring-2 focus:ring-indigo-500"></select>
+                  </div>
+                </div>
+                <div id="poSelectedJobMeta" class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-white border border-indigo-100 rounded-xl p-3">
+                  <div><span class="text-slate-400 block">JobID</span><span id="poMetaJobId" class="font-mono font-bold">—</span></div>
+                  <div><span class="text-slate-400 block">LastDate</span><span id="poMetaLastDate" class="font-bold">—</span></div>
+                  <div><span class="text-slate-400 block">ProcessingFee</span><span id="poMetaFee" class="font-bold">—</span></div>
+                  <div><span class="text-slate-400 block">Researcher</span><span id="poMetaResearcher" class="font-mono font-bold">—</span></div>
+                </div>
+              </div>
+
+              <div class="flex justify-end pt-2">
+                <button id="poSubmitBtn" type="submit" class="w-full sm:w-auto px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-extrabold shadow transition cursor-pointer">
+                  ✓ Place Order
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <!-- Sub-view 2: Administrator Manage Existing Orders -->
+        <div id="manageExistingOrdersView" class="hidden space-y-4">
+          <div class="glass border border-white rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+            <input id="searchManageOrders" oninput="renderAdminExistingOrders()" placeholder="Search customer name, mobile, OrderID, or JobType..." class="w-full sm:w-96 border border-slate-200 rounded-xl px-4 py-2.5 text-sm outline-none focus:ring-2 focus:ring-blue-500">
+            <span id="manageOrdersCountBadge" class="px-3 py-1.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">0 Customers</span>
+          </div>
+          <div id="adminExistingOrdersList" class="space-y-4"></div>
+        </div>
       </section>
 
       <!-- 4. JOBS PANEL -->
@@ -234,6 +377,24 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
   </div>
 </div>
 
+<!-- Administrator Edit Existing Order Modal -->
+<div id="orderEditModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+    <div class="px-4 sm:px-6 py-4 bg-slate-900 text-white flex justify-between items-center gap-2">
+      <div class="min-w-0">
+        <h3 class="font-bold text-sm sm:text-base">Edit Active Order</h3>
+        <p id="modalOrderPath" class="text-[11px] sm:text-xs text-slate-400 font-mono truncate"></p>
+      </div>
+      <button onclick="closeOrderEditModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 shrink-0">&times;</button>
+    </div>
+    <form id="orderEditForm" class="p-4 sm:p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 flex-1"></form>
+    <div class="px-4 sm:px-6 py-3.5 sm:py-4 bg-slate-50 border-t flex justify-end gap-2 sm:gap-3">
+      <button type="button" onclick="closeOrderEditModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100">Cancel</button>
+      <button type="button" onclick="saveOrderEditChanges()" class="px-4 sm:px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow">Update Order</button>
+    </div>
+  </div>
+</div>
+
 <!-- User Edit Modal -->
 <div id="userModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
@@ -252,7 +413,7 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
   </div>
 </div>
 
-<!-- Job Edit Popup Modal (All Fields Editable Except Researcher for Supervisor) -->
+<!-- Job Edit Popup Modal -->
 <div id="jobModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
   <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
     <div class="px-4 sm:px-6 py-4 bg-slate-900 text-white flex justify-between items-center gap-2">
@@ -342,14 +503,17 @@ firebase.initializeApp(firebaseConfig);
 const db = firebase.database(), auth = firebase.auth(), storage = firebase.storage();
 
 let me = null, meMobile = '', isAdmin = false, busyCount = 0;
-let dbUsers = {}, dbOrders = {}, dbJobs = {}, dbFeedbacks = {}, dbUserUploads = {}, dbPasswordRec = {};
+let dbUsers = {}, dbOrders = {}, dbJobs = {}, dbFeedbacks = {}, dbUserUploads = {}, dbPasswordRec = {}, dbPriceList = {};
 let passwordReqStore = [];
+let adminOrderStore = [];
 let allUserSchemaKeys = [];
 let currentOrderCat = 'active';
 let expandedFolders = new Set();
 let editingUserKey = null;
 let editingJobCtx = null;
+let editingOrderPath = null;
 let uploadingUserMobile = null;
+let verifiedOrderCustomer = null;
 let toastTimer = null;
 
 const $ = id => document.getElementById(id);
@@ -359,9 +523,7 @@ function showToast(msg) {
   el.textContent = msg;
   el.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    el.classList.add('hidden');
-  }, 2400);
+  toastTimer = setTimeout(() => { el.classList.add('hidden'); }, 2400);
 }
 
 function fallbackCopyText(text) {
@@ -376,33 +538,20 @@ function fallbackCopyText(text) {
   ta.select();
   ta.setSelectionRange(0, text.length);
   let ok = false;
-  try {
-    ok = document.execCommand('copy');
-  } catch {
-    ok = false;
-  }
+  try { ok = document.execCommand('copy'); } catch { ok = false; }
   document.body.removeChild(ta);
   return ok;
 }
 
 async function copyTextValue(val, label = 'Value', btnEl = null) {
   const text = String(val ?? '');
-  if (!text) {
-    showToast(`${label} دستیاب نہیں ہے`);
-    return;
-  }
+  if (!text) { showToast(`${label} دستیاب نہیں ہے`); return; }
   let copied = false;
   if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
-    try {
-      await navigator.clipboard.writeText(text);
-      copied = true;
-    } catch {
-      copied = fallbackCopyText(text);
-    }
+    try { await navigator.clipboard.writeText(text); copied = true; } catch { copied = fallbackCopyText(text); }
   } else {
     copied = fallbackCopyText(text);
   }
-
   if (copied) {
     showToast(`${label} کلپ بورڈ میں کاپی ہو گیا`);
     if (btnEl) {
@@ -424,10 +573,7 @@ async function copyTextValue(val, label = 'Value', btnEl = null) {
 
 function copyPasswordRecoveryMessageByIndex(idx, btnEl = null) {
   const item = passwordReqStore[idx];
-  if (!item) {
-    showToast('ریکوری ریکارڈ نہیں ملا');
-    return;
-  }
+  if (!item) { showToast('ریکوری ریکارڈ نہیں ملا'); return; }
   const mobStr = String(item.mobile ?? '').trim() || '—';
   const passStr = String(item.hasPassword ? item.password : '').trim() || '—';
   const msg = `السلام علیکم! eServices (Smart Shop) موبائل ایپ استعمال کرنے کا شکریہ۔ آپ کی طرف سے ہمیں پاسپورڈ ریکوری کی ریکوئسٹ موصول ہوئی ہے۔ آپ کا موبائل نمبر ${mobStr} اور پاسورڈ ${passStr} ہے۔ پاسورڈ انٹر کرتے ہوئے کیپیٹل اور سمال لیٹرز کا خیال رکھیں۔ کسی بھی پریشانی کی صورت میں ای سروسز کے اسی واٹس ایپ نمبر پر میسج کریں۔ شکریہ۔`;
@@ -438,12 +584,8 @@ function toggleSidebar() {
   const sb = $('sidebar');
   const bd = $('sidebarBackdrop');
   const isClosed = sb.classList.contains('-translate-x-full');
-  if (isClosed) {
-    sb.classList.remove('-translate-x-full');
-    bd.classList.remove('hidden');
-  } else {
-    closeSidebar();
-  }
+  if (isClosed) { sb.classList.remove('-translate-x-full'); bd.classList.remove('hidden'); }
+  else { closeSidebar(); }
 }
 
 function closeSidebar() {
@@ -461,6 +603,10 @@ function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+function cleanDbString(val) {
+  return String(val ?? '').trim().replace(/^"+|"+$/g, '').trim();
+}
+
 function norm(v) {
   let x = String(v ?? '').trim().replace(/[\s-]/g, '');
   if (x.startsWith('+92')) x = '0' + x.slice(3);
@@ -475,25 +621,100 @@ function emails(m) {
   return [...new Set(a)];
 }
 
-// Date Helpers: Keep DD-MM-YYYY format in DB while providing <input type="date"> picker in UI
+// LastSeen date & time parser for descending sorting
+function parseLastSeenTimestamp(userObj) {
+  if (!userObj || typeof userObj !== 'object') return 0;
+
+  const rawDate = cleanDbString(userObj.LastSeen);
+  const rawTime = cleanDbString(userObj.LastSeenTime);
+  if (!rawDate) return 0;
+
+  let year, month, day;
+  const dmyMatch = rawDate.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  const ymdMatch = rawDate.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+
+  if (dmyMatch) {
+    day = Number(dmyMatch[1]);
+    month = Number(dmyMatch[2]);
+    year = Number(dmyMatch[3]);
+  } else if (ymdMatch) {
+    year = Number(ymdMatch[1]);
+    month = Number(ymdMatch[2]);
+    day = Number(ymdMatch[3]);
+  } else {
+    const fallback = Date.parse(`${rawDate} ${rawTime}`.trim());
+    return Number.isNaN(fallback) ? 0 : fallback;
+  }
+
+  let hours = 0;
+  let minutes = 0;
+  let seconds = 0;
+
+  if (rawTime) {
+    const ampmMatch = rawTime.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(AM|PM)$/i);
+    const h24Match = rawTime.match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+
+    if (ampmMatch) {
+      hours = Number(ampmMatch[1]);
+      minutes = Number(ampmMatch[2]);
+      seconds = Number(ampmMatch[3] || 0);
+      const period = ampmMatch[4].toUpperCase();
+      if (period === 'PM' && hours !== 12) hours += 12;
+      if (period === 'AM' && hours === 12) hours = 0;
+    } else if (h24Match) {
+      hours = Number(h24Match[1]);
+      minutes = Number(h24Match[2]);
+      seconds = Number(h24Match[3] || 0);
+    }
+  }
+
+  const ts = new Date(year, month - 1, day, hours, minutes, seconds).getTime();
+  return Number.isNaN(ts) ? 0 : ts;
+}
+
+// Kodular ddMMyyyyhhmmss OrderID generator
+function generateKodularOrderId(dateObj = new Date()) {
+  const dd = String(dateObj.getDate()).padStart(2, '0');
+  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const yyyy = String(dateObj.getFullYear());
+  const hh = String(dateObj.getHours()).padStart(2, '0');
+  const min = String(dateObj.getMinutes()).padStart(2, '0');
+  const ss = String(dateObj.getSeconds()).padStart(2, '0');
+  return `${dd}${mm}${yyyy}${hh}${min}${ss}`;
+}
+
+function formatDmyDate(dateObj = new Date()) {
+  const dd = String(dateObj.getDate()).padStart(2, '0');
+  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const yyyy = String(dateObj.getFullYear());
+  return `${dd}-${mm}-${yyyy}`;
+}
+
+function formatOrderTime(dateObj = new Date()) {
+  const hh = String(dateObj.getHours()).padStart(2, '0');
+  const min = String(dateObj.getMinutes()).padStart(2, '0');
+  return `${hh}:${min}`;
+}
+
+// Date Helpers
 function isDateFieldName(name) {
   const k = String(name || '').trim().toLowerCase();
   return k === 'lastdate' || k === 'postdate' || k === 'dob' || k.endsWith('date') || k.includes('date');
 }
 
 function dmyToIso(val) {
-  const s = String(val || '').trim();
+  const s = cleanDbString(val);
   if (!s) return '';
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
   const parts = s.split('-');
-  if (parts.length === 3 && parts[0].length === 2 && parts[1].length === 2 && parts[2].length === 4) {
-    return `${parts[2]}-${parts[1]}-${parts[0]}`;
+  if (parts.length === 3 && parts[0].length <= 2 && parts[1].length <= 2 && parts[2].length === 4) {
+    return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
   }
   return '';
 }
 
 function isoToDmy(val) {
-  const s = String(val || '').trim();
+  const s = cleanDbString(val);
   if (!s) return '';
   if (/^\d{2}-\d{2}-\d{4}$/.test(s)) return s;
   const parts = s.split('-');
@@ -508,9 +729,7 @@ function getUserUploadsNodeData(mob) {
   if (!dbUserUploads || typeof dbUserUploads !== 'object') return {};
   const candidates = [String(mob || '').trim(), norm(mob)];
   for (const k of candidates) {
-    if (k && dbUserUploads[k] && typeof dbUserUploads[k] === 'object') {
-      return dbUserUploads[k];
-    }
+    if (k && dbUserUploads[k] && typeof dbUserUploads[k] === 'object') return dbUserUploads[k];
   }
   return {};
 }
@@ -527,9 +746,7 @@ function getNextAutoImageTabName(mob, extraUsedNames = []) {
     ...extraUsedNames.map(k => String(k).trim().toLowerCase())
   ]);
   let idx = 1;
-  while (used.has(`image${idx}`)) {
-    idx++;
-  }
+  while (used.has(`image${idx}`)) idx++;
   return `Image${idx}`;
 }
 
@@ -537,7 +754,7 @@ function sanitizeDbKey(name) {
   return String(name || '').trim().replace(/[.#$[\]/]/g, '_');
 }
 
-// 1. AUTHENTICATION (Eligible: Supervisor OR Administrator)
+// 1. AUTHENTICATION
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   $('loginError').textContent = '';
@@ -587,6 +804,7 @@ $('loginForm').addEventListener('submit', async e => {
     $('welcomeName').textContent = me.name;
     $('sideMobile').textContent = meMobile;
 
+    applyRolePlaceOrderUI();
     await refreshAll();
   } catch (err) {
     $('loginError').textContent = err.message || 'Login failed. Check credentials.';
@@ -614,13 +832,14 @@ $('logout').addEventListener('click', async () => {
 async function refreshAll() {
   busy(true, 'Loading Database Records...');
   try {
-    const [uSnap, oSnap, jSnap, fSnap, upSnap, prSnap] = await Promise.all([
+    const [uSnap, oSnap, jSnap, fSnap, upSnap, prSnap, plSnap] = await Promise.all([
       db.ref('Users').once('value'),
       db.ref('Orders').once('value'),
       db.ref('Jobs').once('value'),
       db.ref('Feedbacks').once('value'),
       db.ref('UserUploads').once('value'),
-      db.ref('Password_Rec').once('value')
+      db.ref('Password_Rec').once('value'),
+      db.ref('PriceList').once('value')
     ]);
     dbUsers = uSnap.val() || {};
     dbOrders = oSnap.val() || {};
@@ -628,20 +847,53 @@ async function refreshAll() {
     dbFeedbacks = fSnap.val() || {};
     dbUserUploads = upSnap.val() || {};
     dbPasswordRec = prSnap.val() || {};
+    dbPriceList = plSnap.val() || {};
 
     extractMaxUserFields();
     populateJobCategories();
+    populateComposingFormats();
+    populateOnlineJobTitles();
     updateDashboardStats();
     renderUsers();
     renderOrders();
     renderJobs();
     renderFeedbacks();
     renderPasswordRecovery();
+    if ($('poCustomerMobile').value.trim()) lookupOrderCustomer();
+    if (isAdmin) renderAdminExistingOrders();
   } catch (err) {
     alert('Error loading data: ' + err.message);
   } finally {
     busy(false);
   }
+}
+
+function applyRolePlaceOrderUI() {
+  $('placeOrderRoleBadge').textContent = isAdmin ? 'Administrator' : 'Supervisor';
+  if (isAdmin) {
+    $('adminPlaceOrderSubTabs').classList.remove('hidden');
+    switchPlaceOrderSubTab('create');
+  } else {
+    $('adminPlaceOrderSubTabs').classList.add('hidden');
+    $('createOrderView').classList.remove('hidden');
+    $('manageExistingOrdersView').classList.add('hidden');
+  }
+}
+
+function switchPlaceOrderSubTab(mode) {
+  if (!isAdmin) mode = 'create';
+  const isCreate = mode === 'create';
+  $('createOrderView').classList.toggle('hidden', !isCreate);
+  $('manageExistingOrdersView').classList.toggle('hidden', isCreate);
+
+  $('subTabCreateOrder').className = isCreate
+    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-blue-600 text-white transition'
+    : 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+  $('subTabManageOrders').className = !isCreate
+    ? 'px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white transition'
+    : 'px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition';
+
+  if (!isCreate) renderAdminExistingOrders();
 }
 
 function extractMaxUserFields() {
@@ -652,9 +904,7 @@ function extractMaxUserFields() {
     'LastSeen', 'LastSeenTime', 'Password', 'SellerName', 'SellerWhatsapp', 'Status'
   ]);
   Object.values(dbUsers).forEach(u => {
-    if (u && typeof u === 'object') {
-      Object.keys(u).forEach(k => keySet.add(k));
-    }
+    if (u && typeof u === 'object') Object.keys(u).forEach(k => keySet.add(k));
   });
   allUserSchemaKeys = Array.from(keySet);
 }
@@ -676,6 +926,7 @@ function getFlattenedOrders() {
             if (item && typeof item === 'object') {
               list.push({
                 path: `Orders/AppliedJobs/${uMob}/${idx}`,
+                category: 'AppliedJobs',
                 userMobile: uMob,
                 orderId: item.OrderID || item.id || `APP-${idx + 1}`,
                 ...item
@@ -692,6 +943,7 @@ function getFlattenedOrders() {
       if (secondVal.JobType || secondVal.Status || secondVal.OrderDate) {
         list.push({
           path: `Orders/${topKey}/${secondKey}`,
+          category: topKey,
           userMobile: secondVal.Mobile || topKey,
           orderId: secondKey,
           ...secondVal
@@ -701,6 +953,7 @@ function getFlattenedOrders() {
           if (orderObj && typeof orderObj === 'object') {
             list.push({
               path: `Orders/${topKey}/${secondKey}/${orderId}`,
+              category: topKey,
               userMobile: secondKey,
               orderId: orderId,
               ...orderObj
@@ -740,17 +993,13 @@ function findUserRecordByMobileKey(mobileKey) {
 
   const candidates = [raw, normalized, withoutZero, plus92].filter(Boolean);
   for (const c of candidates) {
-    if (dbUsers[c] && typeof dbUsers[c] === 'object') {
-      return dbUsers[c];
-    }
+    if (dbUsers[c] && typeof dbUsers[c] === 'object') return { key: c, data: dbUsers[c] };
   }
 
-  for (const u of Object.values(dbUsers)) {
+  for (const [k, u] of Object.entries(dbUsers)) {
     if (u && typeof u === 'object') {
-      const uMobNorm = norm(u.Mobile || '');
-      if (uMobNorm && uMobNorm === normalized) {
-        return u;
-      }
+      const uMobNorm = norm(u.Mobile || k || '');
+      if (uMobNorm && uMobNorm === normalized) return { key: k, data: u };
     }
   }
   return null;
@@ -769,11 +1018,11 @@ function getFlattenedPasswordRequests() {
 
   Object.entries(dbPasswordRec).forEach(([mobileNodeKey, reqMap]) => {
     if (!reqMap || typeof reqMap !== 'object') return;
-    const matchedUser = findUserRecordByMobileKey(mobileNodeKey);
+    const found = findUserRecordByMobileKey(mobileNodeKey);
+    const matchedUser = found?.data || null;
     const displayMobile = matchedUser?.Mobile ? String(matchedUser.Mobile) : String(mobileNodeKey);
     const displayPassword = matchedUser?.Password !== undefined && matchedUser?.Password !== null
-      ? String(matchedUser.Password)
-      : 'Not Found';
+      ? String(matchedUser.Password) : 'Not Found';
     const userName = matchedUser?.UserName || matchedUser?.Name || '';
 
     Object.entries(reqMap).forEach(([reqId, reqObj]) => {
@@ -782,18 +1031,13 @@ function getFlattenedPasswordRequests() {
       const isSent = hasPasswordSentField ? parsePasswordSentValue(reqObj.PasswordSent) : false;
 
       list.push({
-        mobileNodeKey,
-        reqId,
+        mobileNodeKey, reqId,
         dbPath: `Password_Rec/${mobileNodeKey}/${reqId}`,
-        mobile: displayMobile,
-        password: displayPassword,
+        mobile: displayMobile, password: displayPassword,
         hasPassword: matchedUser?.Password !== undefined && matchedUser?.Password !== null,
-        userName,
-        isSent,
-        date: reqObj.Date || '',
-        time: reqObj.Time || '',
-        replyVia: reqObj.ReplyVia || '',
-        details: reqObj.Details || '',
+        userName, isSent,
+        date: reqObj.Date || '', time: reqObj.Time || '',
+        replyVia: reqObj.ReplyVia || '', details: reqObj.Details || '',
         accountNum: reqObj.AccountNum || ''
       });
     });
@@ -815,32 +1059,471 @@ function updateDashboardStats() {
   $('statPassRec').textContent = getFlattenedPasswordRequests().length;
 }
 
-// 3. USERS RENDER & EDIT MODAL
-function renderUsers() {
-  const q = $('searchUserUnified').value.trim().toLowerCase();
+// PLACE ORDER LOGIC
+function lookupOrderCustomer() {
+  const rawInput = $('poCustomerMobile').value.trim();
+  const box = $('poCustomerLookupBox');
+  const fields = $('poCustomerVerifiedFields');
 
-  const entries = Object.entries(dbUsers).filter(([key, u]) => {
-    if (!u || typeof u !== 'object') return false;
-    if (!q) return true;
-    const name = String(u.UserName || u.Name || '').toLowerCase();
-    const phone = String(u.Mobile || key || '').toLowerCase();
-    const city = String(u.City || u.CityMentioned || '').toLowerCase();
-    const role = String(u.AccountType || u.UserType || '').toLowerCase();
-    return name.includes(q) || phone.includes(q) || key.toLowerCase().includes(q) || city.includes(q) || role.includes(q);
+  if (!rawInput) {
+    verifiedOrderCustomer = null;
+    fields.classList.add('hidden');
+    box.className = 'rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs min-h-[46px] flex items-center';
+    box.innerHTML = '<span class="text-slate-400">کسٹمر کا موبائل نمبر لکھیں تاکہ نام اور شہر کنفرم ہو سکے۔</span>';
+    return;
+  }
+
+  const found = findUserRecordByMobileKey(rawInput);
+  if (!found) {
+    verifiedOrderCustomer = null;
+    fields.classList.add('hidden');
+    box.className = 'rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-xs min-h-[46px] flex items-center text-rose-700 font-bold';
+    box.textContent = '❌ اس موبائل نمبر کا اکاؤنٹ موجود نہیں ہے۔ آرڈر پلیس نہیں ہو سکتا۔';
+    return;
+  }
+
+  const u = found.data;
+  const name = cleanDbString(u.UserName || u.Name) || 'Unnamed Customer';
+  const city = cleanDbString(u.City || u.CityMentioned) || 'Not Mentioned';
+  const canonicalMobile = cleanDbString(u.Mobile || found.key || norm(rawInput));
+
+  verifiedOrderCustomer = {
+    dbKey: found.key,
+    mobile: canonicalMobile,
+    userName: name,
+    city: city
+  };
+
+  box.className = 'rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs min-h-[46px] flex flex-wrap items-center justify-between gap-2 text-emerald-900';
+  box.innerHTML = `
+    <div><strong>Name:</strong> <span class="font-extrabold">${esc(name)}</span></div>
+    <div><strong>City:</strong> <span class="font-extrabold">${esc(city)}</span></div>
+  `;
+  fields.classList.remove('hidden');
+}
+
+function populateComposingFormats() {
+  const comp = dbPriceList?.Composing || {};
+  let formats = [];
+  if (comp.Products) {
+    if (Array.isArray(comp.Products)) formats = comp.Products;
+    else if (typeof comp.Products === 'string') {
+      try { formats = JSON.parse(comp.Products); } catch { formats = []; }
+    }
+  }
+  if (!formats.length && comp.Normal && typeof comp.Normal === 'object') {
+    formats = Object.keys(comp.Normal);
+  }
+  formats = [...new Set(formats.map(x => String(x).trim()).filter(Boolean))];
+
+  const sel = $('poDocFormat');
+  sel.innerHTML = formats.map(f => `<option value="${esc(f)}">${esc(f)}</option>`).join('');
+  calculateComposingPrice();
+}
+
+function onJobTypeChange() {
+  const jt = $('poJobType').value;
+  $('poComposingSection').classList.toggle('hidden', jt !== 'Composing');
+  $('poOnlineJobSection').classList.toggle('hidden', jt !== 'Online Job Apply');
+  if (jt === 'Composing') calculateComposingPrice();
+  if (jt === 'Online Job Apply') {
+    populateOnlineJobTitles();
+    onJobTitleChange();
+  }
+}
+
+function calculateComposingPrice() {
+  const priority = $('poPriority').value || 'Normal';
+  const docFormat = $('poDocFormat').value || '';
+  const pages = Math.max(1, parseInt($('poNumPages').value || '1', 10) || 1);
+
+  const priceNode = dbPriceList?.Composing?.[priority] || {};
+  let basePrice = 0;
+  if (docFormat && Object.prototype.hasOwnProperty.call(priceNode, docFormat)) {
+    basePrice = Number(priceNode[docFormat]) || 0;
+  }
+
+  $('poBaseRateDisplay').textContent = basePrice;
+
+  const customBox = $('poCustomPriceBox');
+  let effectiveUnitPrice = basePrice;
+
+  if (basePrice === 0) {
+    customBox.classList.remove('hidden');
+    effectiveUnitPrice = Math.max(0, Number($('poCustomPriceInput').value || 0) || 0);
+  } else {
+    customBox.classList.add('hidden');
+    $('poCustomPriceInput').value = '';
+  }
+
+  const total = effectiveUnitPrice * pages;
+  $('poTotalAmountDisplay').textContent = total;
+}
+
+function getAllJobsFlat() {
+  const out = [];
+  if (!dbJobs || typeof dbJobs !== 'object') return out;
+  Object.entries(dbJobs).forEach(([cat, jobsMap]) => {
+    if (!jobsMap || typeof jobsMap !== 'object') return;
+    Object.entries(jobsMap).forEach(([jobId, j]) => {
+      if (!j || typeof j !== 'object') return;
+      out.push({
+        category: cat,
+        jobId,
+        title: String(j.Title || '').trim(),
+        department: String(j.Department || 'Not Mentioned').trim(),
+        lastDate: String(j.LastDate || '').trim(),
+        processingFee: String(j.ProcessingFee ?? '0').trim(),
+        researcher: String(j.Researcher || '').trim()
+      });
+    });
+  });
+  return out;
+}
+
+function populateOnlineJobTitles() {
+  const jobs = getAllJobsFlat();
+  const titles = [...new Set(jobs.map(j => j.title).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  const sel = $('poJobTitle');
+  const prev = sel.value;
+  sel.innerHTML = titles.length
+    ? titles.map(t => `<option value="${esc(t)}">${esc(t)}</option>`).join('')
+    : '<option value="">No Jobs Found</option>';
+  if (prev && titles.includes(prev)) sel.value = prev;
+  onJobTitleChange();
+}
+
+function onJobTitleChange() {
+  const title = $('poJobTitle').value;
+  const jobs = getAllJobsFlat().filter(j => j.title === title);
+  const depts = [...new Set(jobs.map(j => j.department).filter(Boolean))];
+  const deptSel = $('poJobDepartment');
+  deptSel.innerHTML = depts.length
+    ? depts.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('')
+    : '<option value="">No Department</option>';
+  onJobDepartmentChange();
+}
+
+function onJobDepartmentChange() {
+  const title = $('poJobTitle').value;
+  const dept = $('poJobDepartment').value;
+  const matched = getAllJobsFlat().find(j => j.title === title && j.department === dept);
+  $('poMetaJobId').textContent = matched?.jobId || '—';
+  $('poMetaLastDate').textContent = matched?.lastDate || '—';
+  $('poMetaFee').textContent = matched?.processingFee || '0';
+  $('poMetaResearcher').textContent = matched?.researcher || '—';
+}
+
+async function submitNewOrder(e) {
+  e.preventDefault();
+  if (!verifiedOrderCustomer) {
+    alert('براہ کرم پہلے درست کسٹمر کا موبائل نمبر درج کریں جس کا اکاؤنٹ موجود ہو۔');
+    return;
+  }
+
+  const jobType = $('poJobType').value;
+  if (!jobType) {
+    alert('براہ کرم Job Type منتخب کریں۔');
+    return;
+  }
+
+  const now = new Date();
+  const orderId = generateKodularOrderId(now);
+  const orderDate = formatDmyDate(now);
+  const orderTime = formatOrderTime(now);
+  const mobileKey = verifiedOrderCustomer.dbKey || norm(verifiedOrderCustomer.mobile);
+
+  busy(true, 'Placing Order...');
+  try {
+    let payload = {};
+
+    if (jobType === 'Composing') {
+      const priority = $('poPriority').value;
+      const language = $('poLanguage').value;
+      const docFormat = $('poDocFormat').value;
+      const numPages = Math.max(1, parseInt($('poNumPages').value || '1', 10) || 1);
+
+      const priceNode = dbPriceList?.Composing?.[priority] || {};
+      const basePrice = docFormat && Object.prototype.hasOwnProperty.call(priceNode, docFormat)
+        ? (Number(priceNode[docFormat]) || 0) : 0;
+
+      let unitPrice = basePrice;
+      if (basePrice === 0) {
+        const customRaw = $('poCustomPriceInput').value.trim();
+        if (customRaw === '' || isNaN(Number(customRaw))) {
+          throw new Error('چونکہ PriceList میں قیمت 0 ہے، براہ کرم قیمت درج کریں۔');
+        }
+        unitPrice = Number(customRaw);
+      }
+
+      const totalAmount = unitPrice * numPages;
+
+      let sampleURL = 'Not Provided';
+      const sampleFile = $('poSampleFile').files?.[0];
+      if (sampleFile) {
+        const safeName = `${orderId}_${sanitizeDbKey(sampleFile.name)}`;
+        const ref = storage.ref().child(`OrderSamples/${mobileKey}/${orderId}/${safeName}`);
+        const snap = await ref.put(sampleFile);
+        sampleURL = await snap.ref.getDownloadURL();
+      }
+
+      payload = {
+        City: verifiedOrderCustomer.city,
+        CompleteDate: 'Incomplete',
+        Description: docFormat,
+        JobType: 'Composing',
+        Language: language,
+        Mobile: verifiedOrderCustomer.mobile,
+        NumOfPages: String(numPages),
+        OrderDate: orderDate,
+        OrderID: orderId,
+        OrderTime: orderTime,
+        PaidAmount: '0',
+        Priority: priority,
+        SampleURL: sampleURL,
+        Status: 'Sent to Administrator',
+        TotalAmount: String(totalAmount),
+        UserName: verifiedOrderCustomer.userName,
+        Worker: ''
+      };
+    } else if (jobType === 'Online Job Apply') {
+      const title = $('poJobTitle').value;
+      const dept = $('poJobDepartment').value;
+      const matched = getAllJobsFlat().find(j => j.title === title && j.department === dept);
+      if (!matched) {
+        throw new Error('براہ کرم درست Job Title اور Department منتخب کریں۔');
+      }
+
+      const desc = dept && dept.toLowerCase() !== 'not mentioned'
+        ? `${title} (${dept})`
+        : title;
+      const fee = matched.processingFee || '0';
+
+      payload = {
+        City: verifiedOrderCustomer.city,
+        CompleteDate: 'Incomplete',
+        Description: desc,
+        JobID: matched.jobId,
+        JobType: 'Online Job Apply',
+        LastDate: matched.lastDate,
+        Mobile: verifiedOrderCustomer.mobile,
+        OrderDate: orderDate,
+        OrderID: orderId,
+        OrderTime: orderTime,
+        PaidAmount: '0',
+        ProcessingFee: fee,
+        Researcher: matched.researcher,
+        Status: 'Sent to Administrator',
+        TotalAmount: fee,
+        UserName: verifiedOrderCustomer.userName,
+        Worker: 'Not Assigned'
+      };
+    }
+
+    const dbPath = `Orders/Active/${mobileKey}/${orderId}`;
+    await db.ref(dbPath).set(payload);
+
+    if (!dbOrders.Active) dbOrders.Active = {};
+    if (!dbOrders.Active[mobileKey]) dbOrders.Active[mobileKey] = {};
+    dbOrders.Active[mobileKey][orderId] = payload;
+
+    updateDashboardStats();
+    renderOrders();
+    if (isAdmin) renderAdminExistingOrders();
+
+    $('placeOrderForm').reset();
+    verifiedOrderCustomer = null;
+    $('poCustomerVerifiedFields').classList.add('hidden');
+    $('poComposingSection').classList.add('hidden');
+    $('poOnlineJobSection').classList.add('hidden');
+    $('poCustomerLookupBox').className = 'rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs min-h-[46px] flex items-center';
+    $('poCustomerLookupBox').innerHTML = '<span class="text-slate-400">کسٹمر کا موبائل نمبر لکھیں تاکہ نام اور شہر کنفرم ہو سکے۔</span>';
+
+    alert(`آرڈر کامیابی سے محفوظ ہو گیا! OrderID: ${orderId}`);
+  } catch (err) {
+    alert('Order placement failed: ' + err.message);
+  } finally {
+    busy(false);
+  }
+}
+
+// ADMINISTRATOR: MANAGE EXISTING ACTIVE ORDERS + EDIT MODAL
+function renderAdminExistingOrders() {
+  if (!isAdmin) return;
+  const q = ($('searchManageOrders')?.value || '').trim().toLowerCase();
+  const activeOrders = getFlattenedOrders().filter(o => o.category === 'Active' && !isOrderCompleted(o));
+
+  const grouped = {};
+  activeOrders.forEach(o => {
+    const mob = String(o.userMobile || 'Unknown');
+    if (!grouped[mob]) grouped[mob] = [];
+    grouped[mob].push(o);
   });
 
-  $('userCountBadge').textContent = `${entries.length} Users Found`;
+  const customerKeys = Object.keys(grouped).filter(mob => {
+    if (!q) return true;
+    const u = dbUsers[mob] || dbUsers[norm(mob)] || {};
+    const name = String(u.UserName || u.Name || grouped[mob][0]?.UserName || '').toLowerCase();
+    if (mob.toLowerCase().includes(q) || name.includes(q)) return true;
+    return grouped[mob].some(o =>
+      String(o.orderId || '').toLowerCase().includes(q) ||
+      String(o.JobType || '').toLowerCase().includes(q) ||
+      String(o.Description || '').toLowerCase().includes(q)
+    );
+  });
 
+  if ($('manageOrdersCountBadge')) {
+    $('manageOrdersCountBadge').textContent = `${customerKeys.length} Customers`;
+  }
+
+  adminOrderStore = [];
+
+  if (!customerKeys.length) {
+    $('adminExistingOrdersList').innerHTML = '<div class="glass rounded-2xl p-8 text-center text-sm text-slate-500">No active orders found.</div>';
+    return;
+  }
+
+  $('adminExistingOrdersList').innerHTML = customerKeys.map(mob => {
+    const orders = grouped[mob];
+    const u = dbUsers[mob] || dbUsers[norm(mob)] || {};
+    const name = u.UserName || u.Name || orders[0]?.UserName || mob;
+    const city = u.City || orders[0]?.City || '—';
+
+    const rowsHtml = orders.map(o => {
+      const storeIdx = adminOrderStore.length;
+      adminOrderStore.push(o);
+      return `
+        <div class="bg-white border border-slate-200 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700">${esc(o.JobType || 'Order')}</span>
+              <span class="text-xs font-mono text-slate-500">#${esc(o.orderId)}</span>
+              <span class="text-xs font-bold text-emerald-700">Rs. ${esc(o.TotalAmount ?? '0')}</span>
+            </div>
+            <div class="text-sm font-bold text-slate-900 mt-1 break-words">${esc(o.Description || '—')}</div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Status: <strong>${esc(o.Status || '—')}</strong> · Date: ${esc(o.OrderDate || '—')}</div>
+          </div>
+          <button type="button" onclick="openOrderEditModal(${storeIdx})" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold shrink-0 transition cursor-pointer">
+            ✎ Edit
+          </button>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="glass border border-white rounded-2xl p-4 sm:p-5 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+          <div>
+            <span class="font-extrabold text-sm text-slate-900">${esc(name)}</span>
+            <span class="text-xs font-mono text-blue-600 ml-2">${esc(mob)}</span>
+          </div>
+          <span class="text-xs font-semibold text-slate-500">City: ${esc(city)} · ${orders.length} Active Order(s)</span>
+        </div>
+        <div class="space-y-2.5">${rowsHtml}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function openOrderEditModal(storeIdx) {
+  if (!isAdmin) return;
+  const order = adminOrderStore[storeIdx];
+  if (!order) return;
+
+  editingOrderPath = order.path;
+  $('modalOrderPath').textContent = `Database Node: ${order.path}`;
+
+  const preferredOrder = [
+    'OrderID', 'Mobile', 'UserName', 'City', 'JobType', 'Description',
+    'Priority', 'Language', 'NumOfPages', 'JobID', 'LastDate', 'ProcessingFee',
+    'Researcher', 'TotalAmount', 'PaidAmount', 'Status', 'OrderDate', 'OrderTime',
+    'CompleteDate', 'SampleURL', 'Worker'
+  ];
+  const keys = Array.from(new Set([
+    ...preferredOrder.filter(k => Object.prototype.hasOwnProperty.call(order, k)),
+    ...Object.keys(order).filter(k => !['path', 'category', 'userMobile', 'orderId'].includes(k))
+  ]));
+
+  $('orderEditForm').innerHTML = keys.map(k => {
+    const val = order[k] !== undefined && order[k] !== null ? String(order[k]) : '';
+    const isId = k === 'OrderID';
+    return `
+      <div>
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">${esc(k)}</label>
+        <input
+          name="${esc(k)}"
+          value="${esc(val)}"
+          ${isId ? 'readonly' : ''}
+          class="w-full border ${isId ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-slate-200 bg-white'} rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500"
+        >
+      </div>
+    `;
+  }).join('');
+
+  $('orderEditModal').classList.remove('hidden');
+  $('orderEditModal').classList.add('flex');
+}
+
+function closeOrderEditModal() {
+  $('orderEditModal').classList.add('hidden');
+  $('orderEditModal').classList.remove('flex');
+  editingOrderPath = null;
+}
+
+async function saveOrderEditChanges() {
+  if (!isAdmin || !editingOrderPath) return;
+  const inputs = $('orderEditForm').querySelectorAll('input');
+  const updates = {};
+  inputs.forEach(inp => {
+    if (inp.readOnly) return;
+    updates[inp.name] = inp.value;
+  });
+
+  busy(true, 'Updating Order...');
+  try {
+    await db.ref(editingOrderPath).update(updates);
+    closeOrderEditModal();
+    await refreshAll();
+    showToast('Order updated successfully!');
+  } catch (err) {
+    alert('Error updating order: ' + err.message);
+  } finally {
+    busy(false);
+  }
+}
+
+// 3. USERS RENDER (SORTED BY LATEST LAST SEEN) & EDIT MODAL
+function renderUsers() {
+  const q = $('searchUserUnified').value.trim().toLowerCase();
+  const entries = Object.entries(dbUsers)
+    .filter(([key, u]) => {
+      if (!u || typeof u !== 'object') return false;
+      if (!q) return true;
+      const name = String(u.UserName || u.Name || '').toLowerCase();
+      const phone = String(u.Mobile || key || '').toLowerCase();
+      const city = String(u.City || u.CityMentioned || '').toLowerCase();
+      const role = String(u.AccountType || u.UserType || '').toLowerCase();
+      return name.includes(q) || phone.includes(q) || key.toLowerCase().includes(q) || city.includes(q) || role.includes(q);
+    })
+    .sort(([, a], [, b]) => {
+      const diff = parseLastSeenTimestamp(b) - parseLastSeenTimestamp(a);
+      if (diff !== 0) return diff;
+      return cleanDbString(b.LastSeenTime).localeCompare(cleanDbString(a.LastSeenTime));
+    });
+
+  $('userCountBadge').textContent = `${entries.length} Users Found`;
   if (!entries.length) {
     $('usersList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No users match your search.</div>';
     return;
   }
 
   $('usersList').innerHTML = entries.map(([key, u]) => {
-    const name = u.UserName || u.Name || 'Unnamed User';
-    const role = u.AccountType || u.UserType || 'Customer';
-    const phone = u.Mobile || key;
-    const city = u.City || '—';
+    const name = cleanDbString(u.UserName || u.Name) || 'Unnamed User';
+    const role = cleanDbString(u.AccountType || u.UserType) || 'Customer';
+    const phone = cleanDbString(u.Mobile || key);
+    const city = cleanDbString(u.City) || '—';
+    const lastSeen = cleanDbString(u.LastSeen) || '—';
+    const lastSeenTime = cleanDbString(u.LastSeenTime);
     const fieldCount = Object.keys(u).length;
 
     return `
@@ -855,8 +1538,8 @@ function renderUsers() {
           </div>
           <div class="grid grid-cols-2 gap-2 text-xs mt-4 bg-slate-50 p-3 rounded-xl">
             <div class="truncate"><span class="text-slate-400 block">City</span><span class="font-semibold">${esc(city)}</span></div>
-            <div class="truncate"><span class="text-slate-400 block">Last Seen</span><span class="font-semibold">${esc(u.LastSeen || '—')}</span></div>
-            <div class="truncate"><span class="text-slate-400 block">CNIC</span><span class="font-semibold">${esc(u.CNIC || '—')}</span></div>
+            <div class="truncate"><span class="text-slate-400 block">Last Seen</span><span class="font-semibold">${esc(lastSeen)}${lastSeenTime ? ` · ${esc(lastSeenTime)}` : ''}</span></div>
+            <div class="truncate"><span class="text-slate-400 block">CNIC</span><span class="font-semibold">${esc(cleanDbString(u.CNIC) || '—')}</span></div>
             <div class="truncate"><span class="text-slate-400 block">Active Fields</span><span class="font-semibold text-emerald-600">${fieldCount} / ${allUserSchemaKeys.length}</span></div>
           </div>
         </div>
@@ -911,18 +1594,13 @@ function closeUserModal() {
 
 async function saveUserChanges() {
   if (!editingUserKey) return;
-  const form = $('userEditForm');
-  const inputs = form.querySelectorAll('input');
+  const inputs = $('userEditForm').querySelectorAll('input');
   const updates = {};
   inputs.forEach(inp => {
     if (inp.disabled) return;
     let val = inp.value;
-    if (inp.dataset.dateField === '1') {
-      val = val ? isoToDmy(val) : '';
-    }
-    if (inp.name === 'Status' && (val === 'true' || val === 'false')) {
-      val = (val === 'true');
-    }
+    if (inp.dataset.dateField === '1') val = val ? isoToDmy(val) : '';
+    if (inp.name === 'Status' && (val === 'true' || val === 'false')) val = (val === 'true');
     updates[inp.name] = val;
   });
 
@@ -941,7 +1619,7 @@ async function saveUserChanges() {
   }
 }
 
-// 4. ORDERS RENDER + USERUPLOADS COUNT & UPLOAD MODAL + ADMIN DELETE ORDER
+// 4. ORDERS RENDER
 function setOrderCat(cat) {
   currentOrderCat = cat;
   $('btnOrderActive').className = cat === 'active'
@@ -978,7 +1656,6 @@ function renderOrders() {
   $('countCompleted').textContent = completedOrders.length;
 
   const targetList = currentOrderCat === 'active' ? activeOrders : completedOrders;
-
   if (!targetList.length) {
     $('ordersContainer').innerHTML = `<div class="glass rounded-2xl p-10 text-center text-sm text-slate-500">No ${currentOrderCat} orders found in the database.</div>`;
     return;
@@ -1002,12 +1679,8 @@ function renderOrders() {
   });
 
   const statusOptions = [
-    'Sent to Administrator',
-    'Process Started',
-    'Waiting for Payment',
-    'Waiting for Documents',
-    'Completed',
-    'Other'
+    'Sent to Administrator', 'Process Started', 'Waiting for Payment',
+    'Waiting for Documents', 'Completed', 'Other'
   ];
 
   $('ordersContainer').innerHTML = sortedUserKeys.map(mob => {
@@ -1021,27 +1694,27 @@ function renderOrders() {
 
     const ordersHtml = userOrders.map((o, idx) => {
       const uid = `${mob}_${o.orderId}_${idx}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-      const curStatus = String(o.Status || 'Sent to Administrator').trim();
+      const curStatus = cleanDbString(o.Status || 'Sent to Administrator');
       const isCustomStatus = !statusOptions.slice(0, 5).includes(curStatus);
-      const isUrg = String(o.Priority || '').trim().toLowerCase() === 'urgent';
+      const isUrg = cleanDbString(o.Priority).toLowerCase() === 'urgent';
 
       return `
         <div class="bg-white border ${isUrg ? 'border-rose-300 ring-1 ring-rose-100' : 'border-slate-200'} rounded-xl p-3.5 sm:p-4 shadow-sm">
           <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start gap-2">
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span class="text-[10px] sm:text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700">${esc(o.JobType || 'Service')}</span>
+                <span class="text-[10px] sm:text-[11px] font-bold uppercase px-2 py-0.5 rounded bg-blue-50 text-blue-700">${esc(cleanDbString(o.JobType) || 'Service')}</span>
                 ${isUrg ? '<span class="text-[10px] sm:text-[11px] font-extrabold uppercase px-2 py-0.5 rounded bg-rose-600 text-white animate-pulse">⚡ URGENT</span>' : ''}
-                <span class="text-xs font-mono text-slate-400">#${esc(o.orderId)}</span>
+                <span class="text-xs font-mono text-slate-400">#${esc(cleanDbString(o.orderId))}</span>
               </div>
-              <h4 class="font-bold text-sm text-slate-900 mt-1.5 break-words">${esc(o.Description || o.Title || 'Order Request')}</h4>
+              <h4 class="font-bold text-sm text-slate-900 mt-1.5 break-words">${esc(cleanDbString(o.Description || o.Title) || 'Order Request')}</h4>
             </div>
             <div class="sm:text-right text-xs shrink-0">
               <span class="inline-block px-2.5 py-1 rounded-full font-bold ${isOrderCompleted(o) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
                 ${esc(curStatus)}
               </span>
-              <div class="text-slate-400 mt-1">Date: ${esc(o.OrderDate || '—')}</div>
-              ${o.CompleteDate ? `<div class="text-emerald-600 font-semibold">Completed: ${esc(o.CompleteDate)}</div>` : ''}
+              <div class="text-slate-400 mt-1">Date: ${esc(cleanDbString(o.OrderDate) || '—')}</div>
+              ${o.CompleteDate ? `<div class="text-emerald-600 font-semibold">Completed: ${esc(cleanDbString(o.CompleteDate))}</div>` : ''}
             </div>
           </div>
 
@@ -1087,7 +1760,7 @@ function renderOrders() {
             <span class="text-xl sm:text-2xl shrink-0">${isOpen ? '📂' : '📁'}</span>
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${esc(uName)}</span>
+                <span class="font-extrabold text-xs sm:text-sm text-slate-900 truncate">${esc(cleanDbString(uName))}</span>
                 <span class="text-[11px] sm:text-xs font-mono text-slate-500">(${esc(mob)})</span>
                 ${hasUrgent ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-rose-100 text-rose-700">URGENT INSIDE</span>' : ''}
               </div>
@@ -1108,12 +1781,8 @@ function renderOrders() {
 }
 
 async function deleteOrder(dbPath, orderId) {
-  if (!isAdmin) {
-    alert('صرف Administrator ہی آرڈر ڈلیٹ کر سکتا ہے۔');
-    return;
-  }
+  if (!isAdmin) { alert('صرف Administrator ہی آرڈر ڈلیٹ کر سکتا ہے۔'); return; }
   if (!confirm(`کیا آپ واقعی آرڈر #${orderId} کو ہمیشہ کے لیے ڈلیٹ کرنا چاہتے ہیں؟`)) return;
-
   busy(true, 'Deleting Order...');
   try {
     await db.ref(dbPath).remove();
@@ -1159,29 +1828,18 @@ function closeUploadFilesModal() {
 
 function toggleCustomTabInput() {
   const mode = document.querySelector('input[name="tabNameMode"]:checked')?.value || 'auto';
-  if (mode === 'other') {
-    $('customTabNameBox').classList.remove('hidden');
-    $('customTabNameInput').focus();
-  } else {
-    $('customTabNameBox').classList.add('hidden');
-  }
+  if (mode === 'other') { $('customTabNameBox').classList.remove('hidden'); $('customTabNameInput').focus(); }
+  else { $('customTabNameBox').classList.add('hidden'); }
 }
 
 async function uploadUserFilesToFirebase() {
   if (!uploadingUserMobile) return;
   const files = Array.from($('userFileInput').files || []);
-  if (!files.length) {
-    alert('براہ کرم اپلوڈ کرنے کے لیے کم از کم ایک فائل منتخب کریں۔');
-    return;
-  }
+  if (!files.length) { alert('براہ کرم اپلوڈ کرنے کے لیے کم از کم ایک فائل منتخب کریں۔'); return; }
 
   const mode = document.querySelector('input[name="tabNameMode"]:checked')?.value || 'auto';
   const customRaw = $('customTabNameInput').value.trim();
-
-  if (mode === 'other' && !customRaw) {
-    alert('براہ کرم ٹیب کا نام درج کریں۔');
-    return;
-  }
+  if (mode === 'other' && !customRaw) { alert('براہ کرم ٹیب کا نام درج کریں۔'); return; }
 
   const mob = uploadingUserMobile;
   const assignedNames = [];
@@ -1191,37 +1849,23 @@ async function uploadUserFilesToFirebase() {
   try {
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
-      let rawTabName = '';
-      if (mode === 'auto') {
-        rawTabName = getNextAutoImageTabName(mob, assignedNames);
-      } else {
-        rawTabName = files.length > 1 ? `${customRaw}${i + 1}` : customRaw;
-      }
-
+      let rawTabName = mode === 'auto'
+        ? getNextAutoImageTabName(mob, assignedNames)
+        : (files.length > 1 ? `${customRaw}${i + 1}` : customRaw);
       const safeTabName = sanitizeDbKey(rawTabName);
-      if (!safeTabName) {
-        throw new Error('Invalid tab name provided.');
-      }
+      if (!safeTabName) throw new Error('Invalid tab name provided.');
       assignedNames.push(safeTabName);
 
-      const storagePath = `UserUploads/${mob}/${safeTabName}`;
-      const storageRef = storage.ref().child(storagePath);
-      const snapshot = await storageRef.put(file);
-      const downloadUrl = await snapshot.ref.getDownloadURL();
-
-      dbUpdates[safeTabName] = downloadUrl;
+      const snapshot = await storage.ref().child(`UserUploads/${mob}/${safeTabName}`).put(file);
+      dbUpdates[safeTabName] = await snapshot.ref.getDownloadURL();
     }
 
     await db.ref(`UserUploads/${mob}`).update(dbUpdates);
-    dbUserUploads[mob] = {
-      ...(dbUserUploads[mob] && typeof dbUserUploads[mob] === 'object' ? dbUserUploads[mob] : {}),
-      ...dbUpdates
-    };
+    dbUserUploads[mob] = { ...(dbUserUploads[mob] || {}), ...dbUpdates };
 
-    const uploadedSummary = assignedNames.join(', ');
     closeUploadFilesModal();
     renderOrders();
-    alert(`فائلز کامیابی سے اپلوڈ ہو گئیں (${uploadedSummary}) اور ایڈریس ڈیٹا بیس میں محفوظ کر دیا گیا ہے۔`);
+    alert(`فائلز کامیابی سے اپلوڈ ہو گئیں (${assignedNames.join(', ')})۔`);
   } catch (err) {
     alert('Upload failed: ' + err.message);
   } finally {
@@ -1238,30 +1882,17 @@ function toggleFolder(folderId) {
 function toggleOtherInput(uid) {
   const val = $('sel_' + uid).value;
   const inp = $('oth_' + uid);
-  if (val === 'Other') {
-    inp.classList.remove('hidden');
-    inp.focus();
-  } else {
-    inp.classList.add('hidden');
-  }
+  if (val === 'Other') { inp.classList.remove('hidden'); inp.focus(); }
+  else { inp.classList.add('hidden'); }
 }
 
 async function updateOrderStatus(dbPath, uid) {
   const selVal = $('sel_' + uid).value;
   const finalStatus = selVal === 'Other' ? $('oth_' + uid).value.trim() : selVal;
-  if (!finalStatus) {
-    alert('Please type a status in the text box.');
-    return;
-  }
+  if (!finalStatus) { alert('Please type a status in the text box.'); return; }
 
   const patch = { Status: finalStatus };
-  if (finalStatus.toLowerCase() === 'completed') {
-    const d = new Date();
-    const dd = String(d.getDate()).padStart(2, '0');
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const yyyy = d.getFullYear();
-    patch.CompleteDate = `${dd}-${mm}-${yyyy}`;
-  }
+  if (finalStatus.toLowerCase() === 'completed') patch.CompleteDate = formatDmyDate(new Date());
 
   busy(true, 'Updating Order Status...');
   try {
@@ -1275,7 +1906,7 @@ async function updateOrderStatus(dbPath, uid) {
   }
 }
 
-// 5. JOBS RENDER, MODAL EDIT (EXCEPT RESEARCHER FOR SUPERVISOR), EXPIRY CHECK / UPDATE / DELETE
+// 5. JOBS RENDER & MODAL
 function populateJobCategories() {
   const cats = Object.keys(dbJobs || {});
   const sel = $('jobCategorySelect');
@@ -1285,7 +1916,7 @@ function populateJobCategories() {
 }
 
 function parseDMY(str) {
-  const parts = String(str || '').trim().split('-');
+  const parts = cleanDbString(str).split('-');
   if (parts.length !== 3) return null;
   const d = new Date(Number(parts[2]), Number(parts[1]) - 1, Number(parts[0]), 23, 59, 59);
   return isNaN(d.getTime()) ? null : d;
@@ -1293,15 +1924,12 @@ function parseDMY(str) {
 
 function isJobExpired(lastDateStr) {
   const dt = parseDMY(lastDateStr);
-  if (!dt) return false;
-  return dt.getTime() < Date.now();
+  return dt ? dt.getTime() < Date.now() : false;
 }
 
 function renderJobs() {
   const cat = $('jobCategorySelect').value;
-  const catJobs = dbJobs[cat] || {};
-  const entries = Object.entries(catJobs);
-
+  const entries = Object.entries(dbJobs[cat] || {});
   if (!entries.length) {
     $('jobsList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No jobs found in this category.</div>';
     return;
@@ -1324,13 +1952,6 @@ function renderJobs() {
               ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shrink-0">⚠ EXPIRED</span>'
               : '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 shrink-0">ACTIVE</span>'}
           </div>
-
-          ${expired ? `
-            <div class="mt-3 p-2.5 rounded-xl bg-rose-100 border border-rose-200 text-rose-800 text-xs font-semibold">
-              ⚠️ Alert: اس جاب کی آخری تاریخ (${esc(j.LastDate)}) گزر چکی ہے۔ آپ اسے ڈلیٹ کر سکتے ہیں یا نئی تاریخ اپڈیٹ کر سکتے ہیں۔
-            </div>
-          ` : ''}
-
           <div class="grid grid-cols-2 gap-2 text-xs mt-3 bg-white/80 p-3 rounded-xl border border-slate-100">
             <div class="truncate"><span class="text-slate-400 block">Last Date</span><span class="font-bold ${expired ? 'text-rose-600' : 'text-slate-800'}">${esc(j.LastDate || '—')}</span></div>
             <div class="truncate"><span class="text-slate-400 block">Post Date</span><span class="font-semibold">${esc(j.PostDate || '—')}</span></div>
@@ -1338,18 +1959,11 @@ function renderJobs() {
             <div class="truncate"><span class="text-slate-400 block">Fee (Challan / Proc)</span><span class="font-semibold">${esc(j.ChallanFee || '0')} / ${esc(j.ProcessingFee || '0')}</span></div>
           </div>
         </div>
-
         <div class="mt-4 pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
           <input id="jdate_${esc(jobId)}" type="date" value="${esc(isoLastDate)}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold flex-1 sm:flex-initial sm:w-36 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-          <button onclick="updateJobDate('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">
-            Update Date
-          </button>
-          <button onclick="openJobModal('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">
-            ✎ Edit
-          </button>
-          <button onclick="deleteJob('${esc(cat)}', '${esc(jobId)}')" class="w-full sm:w-auto sm:ml-auto px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">
-            🗑 Delete
-          </button>
+          <button onclick="updateJobDate('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Update Date</button>
+          <button onclick="openJobModal('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">✎ Edit</button>
+          <button onclick="deleteJob('${esc(cat)}', '${esc(jobId)}')" class="w-full sm:w-auto sm:ml-auto px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">🗑 Delete</button>
         </div>
       </div>
     `;
@@ -1360,55 +1974,18 @@ function openJobModal(cat, jobId) {
   const j = (dbJobs[cat] && dbJobs[cat][jobId]) || {};
   editingJobCtx = { cat, jobId };
   $('modalJobPath').textContent = `Database Node: Jobs/${cat}/${jobId}`;
-
-  const baseFields = [
-    'Title', 'Department', 'Education', 'Experience', 'Location',
-    'LastDate', 'PostDate', 'ChallanFee', 'ProcessingFee', 'Status',
-    'Platform', 'Alert', 'Researcher', 'Bank'
-  ];
+  const baseFields = ['Title', 'Department', 'Education', 'Experience', 'Location', 'LastDate', 'PostDate', 'ChallanFee', 'ProcessingFee', 'Status', 'Platform', 'Alert', 'Researcher', 'Bank'];
   const allKeys = Array.from(new Set([...baseFields, ...Object.keys(j)]));
 
   $('jobEditForm').innerHTML = allKeys.map(field => {
     const val = j[field] !== undefined && j[field] !== null ? j[field] : '';
-    const isResearcherField = field.toLowerCase() === 'researcher';
-    const lockedForSupervisor = isResearcherField && !isAdmin;
+    const lockedForSupervisor = field.toLowerCase() === 'researcher' && !isAdmin;
     const isDate = isDateFieldName(field);
     const isoVal = isDate ? dmyToIso(val) : '';
-    const isLongText = !isDate && (String(val).length > 80 || ['Alert', 'Education', 'Experience'].includes(field));
-
-    if (isLongText) {
-      return `
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] font-bold text-slate-600 mb-1">
-            ${esc(field)}
-            ${lockedForSupervisor ? '<span class="text-rose-600 font-semibold"> (Read-Only for Supervisor)</span>' : ''}
-          </label>
-          <textarea
-            name="${esc(field)}"
-            rows="2"
-            ${lockedForSupervisor ? 'disabled' : ''}
-            placeholder="Enter ${esc(field)}..."
-            class="w-full border ${lockedForSupervisor ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed' : 'border-slate-200 bg-white'} rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
-          >${esc(val)}</textarea>
-        </div>
-      `;
-    }
-
     return `
       <div>
-        <label class="block text-[11px] font-bold text-slate-600 mb-1">
-          ${esc(field)}
-          ${lockedForSupervisor ? '<span class="text-rose-600 font-semibold"> (Read-Only for Supervisor)</span>' : ''}
-        </label>
-        <input
-          name="${esc(field)}"
-          type="${isDate ? 'date' : 'text'}"
-          data-date-field="${isDate ? '1' : '0'}"
-          value="${esc(isDate ? isoVal : val)}"
-          ${lockedForSupervisor ? 'disabled' : ''}
-          placeholder="${isDate ? '' : 'Enter ' + esc(field) + '...'}"
-          class="w-full border ${lockedForSupervisor ? 'border-slate-200 bg-slate-100 text-slate-500 cursor-not-allowed' : 'border-slate-200 bg-white'} rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500"
-        >
+        <label class="block text-[11px] font-bold text-slate-600 mb-1">${esc(field)} ${lockedForSupervisor ? '<span class="text-rose-600">(Read-Only)</span>' : ''}</label>
+        <input name="${esc(field)}" type="${isDate ? 'date' : 'text'}" data-date-field="${isDate ? '1' : '0'}" value="${esc(isDate ? isoVal : val)}" ${lockedForSupervisor ? 'disabled' : ''} class="w-full border ${lockedForSupervisor ? 'border-slate-200 bg-slate-100 text-slate-500' : 'border-slate-200 bg-white'} rounded-xl px-3 py-2 text-xs outline-none focus:ring-2 focus:ring-blue-500">
       </div>
     `;
   }).join('');
@@ -1417,32 +1994,21 @@ function openJobModal(cat, jobId) {
   $('jobModal').classList.add('flex');
 }
 
-function closeJobModal() {
-  $('jobModal').classList.add('hidden');
-  $('jobModal').classList.remove('flex');
-  editingJobCtx = null;
-}
+function closeJobModal() { $('jobModal').classList.add('hidden'); $('jobModal').classList.remove('flex'); editingJobCtx = null; }
 
 async function saveJobChanges() {
   if (!editingJobCtx) return;
   const { cat, jobId } = editingJobCtx;
-  const form = $('jobEditForm');
-  const fields = form.querySelectorAll('input, textarea');
   const updates = {};
-
-  fields.forEach(el => {
-    if (el.disabled) return; // Keeps Researcher untouched for Supervisor
-    let val = el.value;
-    if (el.dataset && el.dataset.dateField === '1') {
-      val = val ? isoToDmy(val) : '';
-    }
-    updates[el.name] = val;
+  $('jobEditForm').querySelectorAll('input, textarea').forEach(el => {
+    if (el.disabled) return;
+    updates[el.name] = el.dataset?.dateField === '1' ? (el.value ? isoToDmy(el.value) : '') : el.value;
   });
-
   busy(true, 'Updating Job Record...');
   try {
     await db.ref(`Jobs/${cat}/${jobId}`).update(updates);
     dbJobs[cat][jobId] = { ...dbJobs[cat][jobId], ...updates };
+    populateOnlineJobTitles();
     renderJobs();
     closeJobModal();
     alert('Job updated successfully!');
@@ -1454,12 +2020,8 @@ async function saveJobChanges() {
 }
 
 async function updateJobDate(cat, jobId) {
-  const rawPickerVal = $('jdate_' + jobId).value.trim();
-  const newDate = isoToDmy(rawPickerVal);
-  if (!/^\d{2}-\d{2}-\d{4}$/.test(newDate)) {
-    alert('براہ کرم ڈیٹ پکر سے درست تاریخ منتخب کریں۔');
-    return;
-  }
+  const newDate = isoToDmy($('jdate_' + jobId).value.trim());
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(newDate)) { alert('براہ کرم درست تاریخ منتخب کریں۔'); return; }
   busy(true, 'Updating Job Last Date...');
   try {
     await db.ref(`Jobs/${cat}/${jobId}/LastDate`).set(newDate);
@@ -1474,11 +2036,12 @@ async function updateJobDate(cat, jobId) {
 }
 
 async function deleteJob(cat, jobId) {
-  if (!confirm(`کیا آپ واقعی "${jobId}" کو ہمیشہ کے لیے ڈلیٹ کرنا چاہتے ہیں؟`)) return;
+  if (!confirm(`کیا آپ واقعی "${jobId}" کو ڈلیٹ کرنا چاہتے ہیں؟`)) return;
   busy(true, 'Deleting Expired Job...');
   try {
     await db.ref(`Jobs/${cat}/${jobId}`).remove();
     delete dbJobs[cat][jobId];
+    populateOnlineJobTitles();
     renderJobs();
     alert('Job deleted successfully.');
   } catch (err) {
@@ -1488,118 +2051,67 @@ async function deleteJob(cat, jobId) {
   }
 }
 
-// 6. FEEDBACKS RENDER & SEARCH
+// 6. FEEDBACKS RENDER
 function renderFeedbacks() {
   const q = $('searchFeedback').value.trim().toLowerCase();
-  const list = getFlattenedFeedbacks().filter(f => {
-    if (!q) return true;
-    return JSON.stringify(f).toLowerCase().includes(q);
-  });
-
+  const list = getFlattenedFeedbacks().filter(f => !q || JSON.stringify(f).toLowerCase().includes(q));
   if (!list.length) {
     $('feedbacksList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No feedbacks found in the database.</div>';
     return;
   }
-
-  $('feedbacksList').innerHTML = list.map(f => {
-    const sender = f.UserName || f.Name || f.Mobile || f.id;
-    const msg = f.Message || f.Feedback || f.Comment || f.Text || JSON.stringify(f);
-    const date = f.Date || f.Timestamp || f.CreatedAt || '';
-    return `
-      <div class="glass border border-white rounded-2xl p-4 sm:p-5 shadow-sm">
-        <div class="flex justify-between items-center gap-2 mb-2">
-          <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${esc(sender)}</span>
-          <span class="text-[11px] text-slate-400 shrink-0">${esc(date)}</span>
-        </div>
-        <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl break-words">${esc(msg)}</p>
+  $('feedbacksList').innerHTML = list.map(f => `
+    <div class="glass border border-white rounded-2xl p-4 sm:p-5 shadow-sm">
+      <div class="flex justify-between items-center gap-2 mb-2">
+        <span class="font-bold text-xs sm:text-sm text-slate-900 truncate">${esc(f.UserName || f.Name || f.Mobile || f.id)}</span>
+        <span class="text-[11px] text-slate-400 shrink-0">${esc(f.Date || f.Timestamp || f.CreatedAt || '')}</span>
       </div>
-    `;
-  }).join('');
+      <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-xl break-words">${esc(f.Message || f.Feedback || f.Comment || f.Text || JSON.stringify(f))}</p>
+    </div>
+  `).join('');
 }
 
-// 7. PASSWORD RECOVERY RENDER & UPDATE
+// 7. PASSWORD RECOVERY RENDER
 function renderPasswordRecovery() {
   const q = ($('searchPassRec')?.value || '').trim().toLowerCase();
-  const allReqs = getFlattenedPasswordRequests();
-
-  const filtered = allReqs.filter(item => {
+  const filtered = getFlattenedPasswordRequests().filter(item => {
     if (!q) return true;
-    return (
-      String(item.mobile).toLowerCase().includes(q) ||
-      String(item.mobileNodeKey).toLowerCase().includes(q) ||
-      String(item.password).toLowerCase().includes(q) ||
-      String(item.userName).toLowerCase().includes(q) ||
-      String(item.replyVia).toLowerCase().includes(q) ||
-      String(item.details).toLowerCase().includes(q)
-    );
+    return [item.mobile, item.mobileNodeKey, item.password, item.userName, item.replyVia, item.details]
+      .some(v => String(v).toLowerCase().includes(q));
   });
-
   passwordReqStore = filtered;
-
-  if ($('passRecCountBadge')) {
-    $('passRecCountBadge').textContent = `${filtered.length} Requests`;
-  }
-
+  if ($('passRecCountBadge')) $('passRecCountBadge').textContent = `${filtered.length} Requests`;
   if (!filtered.length) {
     $('passwordRecoveryList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No password recovery requests found.</div>';
     return;
   }
-
   $('passwordRecoveryList').innerHTML = filtered.map((item, idx) => {
     const uid = `pr_${idx}_${item.mobileNodeKey}_${item.reqId}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const currentLabel = item.isSent ? 'Yes' : 'No';
-
     return `
-      <div class="glass border border-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4 hover:shadow-md transition">
+      <div class="glass border border-white rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-4">
         <div class="space-y-3">
           <div class="flex justify-between items-start gap-2">
             <div class="min-w-0">
               <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 font-mono">#${esc(item.reqId)}</span>
               <h3 class="font-bold text-sm text-slate-900 mt-1 truncate">${esc(item.userName || 'User Account')}</h3>
             </div>
-            <span id="badge_${uid}" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${item.isSent ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-              Sent: ${currentLabel}
-            </span>
+            <span id="badge_${uid}" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${item.isSent ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">Sent: ${item.isSent ? 'Yes' : 'No'}</span>
           </div>
-
-          <!-- Mobile Number Display -->
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
             <span class="text-[10px] font-bold uppercase text-slate-400 block">Mobile Number</span>
-            <span id="mobVal_${uid}" class="text-xs sm:text-sm font-mono font-bold text-slate-900 break-all">${esc(item.mobile)}</span>
+            <span class="text-xs sm:text-sm font-mono font-bold text-slate-900 break-all">${esc(item.mobile)}</span>
           </div>
-
-          <!-- Password from Users Node Display -->
           <div class="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
             <span class="text-[10px] font-bold uppercase text-slate-400 block">Password (Users Node)</span>
-            <span id="passVal_${uid}" class="text-xs sm:text-sm font-mono font-bold ${item.hasPassword ? 'text-emerald-700' : 'text-rose-600'} break-all">${esc(item.password)}</span>
+            <span class="text-xs sm:text-sm font-mono font-bold ${item.hasPassword ? 'text-emerald-700' : 'text-rose-600'} break-all">${esc(item.password)}</span>
           </div>
-
-          <!-- Single Password Message Copy Button Below Mobile & Password -->
-          <button type="button" onclick="copyPasswordRecoveryMessageByIndex(${idx}, this)" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
-            <span>📩 Password Message</span>
-          </button>
-
-          ${(item.date || item.time || item.replyVia || item.details) ? `
-            <div class="text-[11px] text-slate-500 bg-white/70 rounded-xl p-2.5 border border-slate-100 space-y-1">
-              ${(item.date || item.time) ? `<div><strong class="text-slate-700">Requested:</strong> ${esc(item.date)} ${esc(item.time)}</div>` : ''}
-              ${item.replyVia ? `<div><strong class="text-slate-700">Reply Via:</strong> ${esc(item.replyVia)}</div>` : ''}
-              ${item.details ? `<div class="break-words"><strong class="text-slate-700">Details:</strong> ${esc(item.details)}</div>` : ''}
-            </div>
-          ` : ''}
+          <button type="button" onclick="copyPasswordRecoveryMessageByIndex(${idx}, this)" class="w-full py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">📩 Password Message</button>
         </div>
-
-        <!-- Password Sent Dropdown (Default No if missing) + Update Button -->
-        <div class="pt-3 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-2 flex-1 min-w-[160px]">
-            <label for="sentSel_${uid}" class="text-xs font-bold text-slate-700 shrink-0">Password Sent:</label>
-            <select id="sentSel_${uid}" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-white outline-none focus:ring-2 focus:ring-indigo-500 flex-1">
-              <option value="No" ${!item.isSent ? 'selected' : ''}>No</option>
-              <option value="Yes" ${item.isSent ? 'selected' : ''}>Yes</option>
-            </select>
-          </div>
-          <button type="button" onclick="updatePasswordSentStatusByIndex(${idx}, '${uid}')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow transition cursor-pointer">
-            Update
-          </button>
+        <div class="pt-3 border-t border-slate-200/80 flex items-center justify-between gap-2">
+          <select id="sentSel_${uid}" class="border border-slate-300 rounded-lg px-3 py-2 text-xs font-bold bg-white flex-1">
+            <option value="No" ${!item.isSent ? 'selected' : ''}>No</option>
+            <option value="Yes" ${item.isSent ? 'selected' : ''}>Yes</option>
+          </select>
+          <button type="button" onclick="updatePasswordSentStatusByIndex(${idx}, '${uid}')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow cursor-pointer">Update</button>
         </div>
       </div>
     `;
@@ -1610,25 +2122,17 @@ async function updatePasswordSentStatusByIndex(idx, uid) {
   const item = passwordReqStore[idx];
   const sel = $('sentSel_' + uid);
   if (!item || !sel) return;
-  const chosen = sel.value; // 'Yes' or 'No'
-  const boolVal = chosen === 'Yes';
-
+  const boolVal = sel.value === 'Yes';
   busy(true, 'Updating PasswordSent Status...');
   try {
     await db.ref(`Password_Rec/${item.mobileNodeKey}/${item.reqId}/PasswordSent`).set(boolVal);
-
-    if (!dbPasswordRec[item.mobileNodeKey]) dbPasswordRec[item.mobileNodeKey] = {};
-    if (!dbPasswordRec[item.mobileNodeKey][item.reqId]) dbPasswordRec[item.mobileNodeKey][item.reqId] = {};
-    dbPasswordRec[item.mobileNodeKey][item.reqId].PasswordSent = boolVal;
     item.isSent = boolVal;
-
     const badge = $('badge_' + uid);
     if (badge) {
-      badge.textContent = `Sent: ${chosen}`;
+      badge.textContent = `Sent: ${boolVal ? 'Yes' : 'No'}`;
       badge.className = `px-2.5 py-1 rounded-full text-[11px] font-extrabold shrink-0 ${boolVal ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`;
     }
-
-    showToast(`PasswordSent updated to ${boolVal ? 'true (Yes)' : 'false (No)'}`);
+    showToast(`PasswordSent updated to ${boolVal}`);
   } catch (err) {
     alert('Error updating PasswordSent: ' + err.message);
   } finally {
@@ -1641,6 +2145,7 @@ function switchTab(id) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $(id).classList.add('active');
+  if (id === 'place_order') applyRolePlaceOrderUI();
   closeSidebar();
 }
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
