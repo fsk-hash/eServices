@@ -1220,16 +1220,12 @@
       generateAutoProductId();
     };
 
-    // ================= AUTO PRODUCT ID (101, 102, 103...) =================
-    async function getNextProductIdNumber(targetPath = null) {
-      const pathsToCheck = targetPath
-        ? [targetPath]
-        : [DB_NODE_PATH_ADULTS, DB_NODE_PATH_KIDS];
+    // ================= AUTO PRODUCT ID (101, 102, 103...) PER CATEGORY =================
+    async function getNextProductIdNumber(targetPath = getCategoryDbPath()) {
+      const snapshot = await db.ref(targetPath).once("value");
       let maxId = START_PRODUCT_ID - 1;
 
-      for (const path of pathsToCheck) {
-        const snapshot = await db.ref(path).once("value");
-        if (!snapshot.exists()) continue;
+      if (snapshot.exists()) {
         const products = snapshot.val();
         for (let key in products) {
           const numKey = parseInt(key, 10);
@@ -1249,11 +1245,13 @@
     }
 
     function generateAutoProductId() {
+      const targetPath = getCategoryDbPath();
+
       document.getElementById("prodAutoId").textContent = "Loading...";
       document.getElementById("nodeId").value = "Loading...";
       document.getElementById("productId").value = "Loading...";
 
-      getNextProductIdNumber().then((nextNum) => {
+      getNextProductIdNumber(targetPath).then((nextNum) => {
         const idStr = String(nextNum);
         document.getElementById("prodAutoId").textContent = idStr;
         document.getElementById("nodeId").value = idStr;
