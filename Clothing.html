@@ -705,12 +705,19 @@
       <!-- Tab 2: Add Product -->
       <div id="content-generate" class="tab-content card hidden">
         <div class="section-title">
-          <span>Add Clothing Product</span>
+          <span id="addProductTitle">Add Adults Dressing Item</span>
           <span class="section-sub">Auto ID: <strong id="prodAutoId" class="mono-code">Loading...</strong></span>
         </div>
 
         <form id="productForm" style="display: flex; flex-direction: column; gap: 12px;">
           <div class="form-grid">
+            <div class="field-group full-col">
+              <label class="field-label" for="clothingCategory">Category</label>
+              <select id="clothingCategory" class="select-control" onchange="handleClothingCategoryChange()">
+                <option value="adults" selected>Adults Dressing</option>
+                <option value="kids">Kids Dressing</option>
+              </select>
+            </div>
             <div class="field-group">
               <label class="field-label" for="nodeId">Index ID (Auto)</label>
               <input type="text" id="nodeId" readonly class="input-control mono-code" />
@@ -776,7 +783,7 @@
       <div id="content-products" class="tab-content card hidden">
         <div class="section-title">
           <span>Clothing Inventory</span>
-          <span class="section-sub">Node: <code class="mono-code">Shop/Clothing/FemaleDress</code></span>
+          <span class="section-sub">Nodes: <code class="mono-code">Shop/Clothing/FemaleDress</code> &amp; <code class="mono-code">Shop/Clothing/Kids</code></span>
         </div>
         <div id="productsList" class="items-grid"></div>
       </div>
@@ -828,6 +835,7 @@
       </div>
 
       <input type="hidden" id="editKey" />
+      <input type="hidden" id="editDbPath" />
       <input type="hidden" id="editProductId" />
       <input type="hidden" id="editCurrentImageUrl" />
 
@@ -894,7 +902,9 @@
   <script>
     const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dplro7rrh/image/upload";
     const CLOUDINARY_UPLOAD_PRESET = "aip79mfm";
-    const DB_NODE_PATH = "Shop/Clothing/FemaleDress";
+    const DB_NODE_PATH_ADULTS = "Shop/Clothing/FemaleDress";
+    const DB_NODE_PATH_KIDS = "Shop/Clothing/Kids";
+    const DB_NODE_PATH = DB_NODE_PATH_ADULTS;
     const DEFAULT_IMAGE_URL = "https://res.cloudinary.com/dplro7rrh/image/upload/v1784826137/r61raxkoibm246xnbszu.webp";
     const START_PRODUCT_ID = 101;
     const TARGET_IMAGE_WIDTH = 400;
@@ -964,22 +974,10 @@
     }
 
     function isOrderForCurrentSeller(order) {
-      if (!order || !currentSeller) return false;
-      const orderSellerRaw = cleanVal(order.Seller);
-      const orderSellerMobileRaw = cleanVal(order.SellerMobile);
-      const currentName = cleanVal(currentSeller.Name);
+      if (!order || !currentUserMobile) return false;
       const currentMobile = normalizePhone(currentUserMobile);
-
-      const orderSellerDigits = normalizePhone(orderSellerRaw);
-      const orderSellerMobDigits = normalizePhone(orderSellerMobileRaw);
-
-      if (currentMobile && (orderSellerMobDigits === currentMobile || orderSellerDigits === currentMobile)) {
-        return true;
-      }
-      if (currentName && orderSellerRaw && orderSellerRaw.toLowerCase() === currentName.toLowerCase()) {
-        return true;
-      }
-      return false;
+      const orderSellerDigits = normalizePhone(cleanVal(order.Seller));
+      return Boolean(currentMobile && orderSellerDigits && orderSellerDigits === currentMobile);
     }
 
     document.addEventListener("visibilitychange", function () {
@@ -1200,12 +1198,38 @@
       }, 6000);
     }
 
+    function getSelectedCategoryKey() {
+      const sel = document.getElementById("clothingCategory");
+      return sel && sel.value === "kids" ? "kids" : "adults";
+    }
+
+    function getCategoryDbPath(categoryKey = getSelectedCategoryKey()) {
+      return categoryKey === "kids" ? DB_NODE_PATH_KIDS : DB_NODE_PATH_ADULTS;
+    }
+
+    function getCategoryHeading(categoryKey = getSelectedCategoryKey()) {
+      return categoryKey === "kids" ? "Add Kids Dressing Item" : "Add Adults Dressing Item";
+    }
+
+    window.handleClothingCategoryChange = function () {
+      const catKey = getSelectedCategoryKey();
+      const headingEl = document.getElementById("addProductTitle");
+      if (headingEl) {
+        headingEl.textContent = getCategoryHeading(catKey);
+      }
+      generateAutoProductId();
+    };
+
     // ================= AUTO PRODUCT ID (101, 102, 103...) =================
-    async function getNextProductIdNumber() {
-      const snapshot = await db.ref(DB_NODE_PATH).once("value");
+    async function getNextProductIdNumber(targetPath = null) {
+      const pathsToCheck = targetPath
+        ? [targetPath]
+        : [DB_NODE_PATH_ADULTS, DB_NODE_PATH_KIDS];
       let maxId = START_PRODUCT_ID - 1;
 
-      if (snapshot.exists()) {
+      for (const path of pathsToCheck) {
+        const snapshot = await db.ref(path).once("value");
+        if (!snapshot.exists()) continue;
         const products = snapshot.val();
         for (let key in products) {
           const numKey = parseInt(key, 10);
@@ -1392,7 +1416,9 @@
 
         btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Publishing...`;
 
-        const nextIdNum = await getNextProductIdNumber();
+        const catKey = getSelectedCategoryKey();
+        const targetPath = getCategoryDbPath(catKey);
+        const nextIdNum = await getNextProductIdNumber(targetPath);
         const idStr = String(nextIdNum);
 
         const productPayload = {
@@ -1408,10 +1434,12 @@
           Stuff: document.getElementById("stuff").value.trim()
         };
 
-        await db.ref(`${DB_NODE_PATH}/${idStr}`).set(productPayload);
-        alert(`Clothing product (ID: ${idStr}) published successfully.`);
+        await db.ref(`${targetPath}/${idStr}`).set(productPayload);
+        alert(`${getCategoryHeading(catKey)} (ID: ${idStr}) published successfully.`);
 
         document.getElementById("productForm").reset();
+        document.getElementById("clothingCategory").value = catKey;
+        document.getElementById("addProductTitle").textContent = getCategoryHeading(catKey);
         document.getElementById("croppedPreview").classList.add("hidden");
         selectedFile = null;
         generateAutoProductId();
@@ -1426,78 +1454,106 @@
     });
 
     // ================= LOAD PRODUCTS =================
-    function loadSellerProducts() {
+    async function loadSellerProducts() {
       const container = document.getElementById("productsList");
       container.innerHTML = getLoadingHTML("Loading clothing products...");
 
-      db.ref(DB_NODE_PATH).once("value", (snapshot) => {
-        container.innerHTML = "";
+      const sources = [
+        { dbPath: DB_NODE_PATH_ADULTS, label: "Adults Dressing" },
+        { dbPath: DB_NODE_PATH_KIDS, label: "Kids Dressing" }
+      ];
 
-        if (snapshot.exists()) {
-          const data = snapshot.val();
-          let count = 0;
+      const snapshots = await Promise.all(
+        sources.map((srcObj) => db.ref(srcObj.dbPath).once("value"))
+      );
 
-          for (let key in data) {
-            const item = data[key];
-            if (!item) continue;
+      container.innerHTML = "";
+      const currentMobileDigits = normalizePhone(currentUserMobile);
+      const ownedItems = [];
+      const otherItems = [];
 
-            count++;
-            const imgUrl = item.ImageURL || DEFAULT_IMAGE_URL;
-            const titleVal = cleanVal(item.Name || item.Title);
-            const pidVal = cleanVal(item.ProductID) || key;
-            const sellerVal = cleanVal(item.Seller);
-            const colourVal = cleanVal(item.Colour);
-            const sizeVal = cleanVal(item.Size);
-            const piecesVal = item.Pieces ?? 1;
-            const stuffVal = cleanVal(item.Stuff);
-            const priceVal = item.Price ?? 0;
-            const stockVal = item.Stock ?? 0;
+      snapshots.forEach((snap, idx) => {
+        if (!snap.exists()) return;
+        const { dbPath, label } = sources[idx];
+        const data = snap.val();
 
-            const payloadEncoded = encodeURIComponent(JSON.stringify({
-              key,
-              ProductID: pidVal,
-              Name: titleVal,
-              Colour: colourVal,
-              Size: sizeVal,
-              Pieces: piecesVal,
-              Stuff: stuffVal,
-              Price: priceVal,
-              Stock: stockVal,
-              ImageURL: imgUrl
-            }));
+        for (let key in data) {
+          const item = data[key];
+          if (!item) continue;
 
-            container.innerHTML += `
-              <div class="item-card">
-                <img src="${imgUrl}" alt="${escapeAttr(titleVal)}" />
-                <div class="item-body">
-                  <div class="item-title">${escapeAttr(titleVal)}</div>
-                  <div style="color: var(--text-muted);">ID: <span class="mono-code">${escapeAttr(pidVal)}</span>${sellerVal ? ` • Seller: <span class="mono-code">${escapeAttr(sellerVal)}</span>` : ""}</div>
-                  <div class="item-price">Rs. ${escapeAttr(priceVal)} • Stock: ${escapeAttr(stockVal)}</div>
-                  <div class="item-desc mono-code">Colour: ${escapeAttr(colourVal || "N/A")} | Size: ${escapeAttr(sizeVal || "N/A")} | Pieces: ${escapeAttr(piecesVal)} | Stuff: ${escapeAttr(stuffVal || "N/A")}</div>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 6px;">
-                  <button type="button" onclick="openEditModalEncoded('${payloadEncoded}')" class="icon-action-btn edit" title="Edit">
-                    <i class="fa-solid fa-pen"></i>
-                  </button>
-                  <button type="button" onclick="deleteProduct('${escapeAttr(key)}')" class="icon-action-btn del" title="Delete">
-                    <i class="fa-solid fa-trash"></i>
-                  </button>
-                </div>
-              </div>
-            `;
-          }
-          if (count === 0) {
-            container.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 16px;">No clothing products found.</p>`;
-          }
-        } else {
-          container.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 16px;">No clothing products found.</p>`;
+          const sellerVal = cleanVal(item.Seller);
+          const isOwner = Boolean(currentMobileDigits && normalizePhone(sellerVal) === currentMobileDigits);
+          const entry = { key, dbPath, label, item, isOwner };
+
+          if (isOwner) ownedItems.push(entry);
+          else otherItems.push(entry);
         }
+      });
+
+      const orderedItems = [...ownedItems, ...otherItems];
+      if (orderedItems.length === 0) {
+        container.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: var(--text-muted); padding: 16px;">No clothing products found.</p>`;
+        return;
+      }
+
+      orderedItems.forEach(({ key, dbPath, label, item, isOwner }) => {
+        const imgUrl = item.ImageURL || DEFAULT_IMAGE_URL;
+        const titleVal = cleanVal(item.Name || item.Title);
+        const pidVal = cleanVal(item.ProductID) || key;
+        const sellerVal = cleanVal(item.Seller);
+        const colourVal = cleanVal(item.Colour);
+        const sizeVal = cleanVal(item.Size);
+        const piecesVal = item.Pieces ?? 1;
+        const stuffVal = cleanVal(item.Stuff);
+        const priceVal = item.Price ?? 0;
+        const stockVal = item.Stock ?? 0;
+
+        const payloadEncoded = encodeURIComponent(JSON.stringify({
+          key,
+          dbPath,
+          ProductID: pidVal,
+          Name: titleVal,
+          Colour: colourVal,
+          Size: sizeVal,
+          Pieces: piecesVal,
+          Stuff: stuffVal,
+          Price: priceVal,
+          Stock: stockVal,
+          ImageURL: imgUrl
+        }));
+
+        const actionsHTML = isOwner
+          ? `
+            <div style="display: flex; flex-direction: column; gap: 6px;">
+              <button type="button" onclick="openEditModalEncoded('${payloadEncoded}')" class="icon-action-btn edit" title="Edit">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button type="button" onclick="deleteProduct('${escapeAttr(dbPath)}', '${escapeAttr(key)}')" class="icon-action-btn del" title="Delete">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+          `
+          : "";
+
+        container.innerHTML += `
+          <div class="item-card">
+            <img src="${imgUrl}" alt="${escapeAttr(titleVal)}" />
+            <div class="item-body">
+              <div class="item-title">${escapeAttr(titleVal)}</div>
+              <div style="color: var(--text-muted);">ID: <span class="mono-code">${escapeAttr(pidVal)}</span> • <span style="color: var(--accent-cyan);">${escapeAttr(label)}</span>${sellerVal ? ` • Seller: <span class="mono-code">${escapeAttr(sellerVal)}</span>` : ""}</div>
+              <div class="item-price">Rs. ${escapeAttr(priceVal)} • Stock: ${escapeAttr(stockVal)}</div>
+              <div class="item-desc mono-code">Colour: ${escapeAttr(colourVal || "N/A")} | Size: ${escapeAttr(sizeVal || "N/A")} | Pieces: ${escapeAttr(piecesVal)} | Stuff: ${escapeAttr(stuffVal || "N/A")}</div>
+            </div>
+            ${actionsHTML}
+          </div>
+        `;
       });
     }
 
-    window.deleteProduct = function (key) {
+    window.deleteProduct = function (dbPath, key) {
+      const targetPath = dbPath || DB_NODE_PATH_ADULTS;
       if (confirm("Are you sure you want to delete this product?")) {
-        db.ref(`${DB_NODE_PATH}/${key}`)
+        db.ref(`${targetPath}/${key}`)
           .remove()
           .then(() => {
             loadSellerProducts();
@@ -1511,6 +1567,7 @@
       const imgUrl = data.ImageURL || DEFAULT_IMAGE_URL;
 
       document.getElementById("editKey").value = data.key;
+      document.getElementById("editDbPath").value = data.dbPath || DB_NODE_PATH_ADULTS;
       document.getElementById("editProductId").value = data.ProductID || data.key;
       document.getElementById("editName").value = data.Name || "";
       document.getElementById("editColour").value = data.Colour || "";
@@ -1541,6 +1598,7 @@
 
       try {
         const key = document.getElementById("editKey").value;
+        const targetPath = document.getElementById("editDbPath").value || DB_NODE_PATH_ADULTS;
         let updatedImageUrl = document.getElementById("editCurrentImageUrl").value || DEFAULT_IMAGE_URL;
 
         if (editSelectedFile) {
@@ -1559,7 +1617,7 @@
           ImageURL: updatedImageUrl
         };
 
-        await db.ref(`${DB_NODE_PATH}/${key}`).update(updateData);
+        await db.ref(`${targetPath}/${key}`).update(updateData);
         btn.innerHTML = `<span>Save Changes</span>`;
         btn.disabled = false;
         closeEditModal();
