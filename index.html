@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
-<link rel="shortcut icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon.png" />
+  <link rel="shortcut icon" href="favicon.png" />
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>eServices (Smart Shop) — Management</title>
@@ -17,6 +17,7 @@
       --text-muted: #9aa3be;
       --accent-purple: #7c6cff;
       --accent-cyan: #2ec4ff;
+      --screen-tint: transparent;
     }
 
     *, *::before, *::after {
@@ -35,6 +36,7 @@
       justify-content: space-between;
       position: relative;
       overflow-x: hidden;
+      transition: background-color 0.6s ease;
     }
 
     /* Animated Gradient Background */
@@ -43,6 +45,7 @@
       inset: 0;
       z-index: -2;
       background:
+        radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--screen-tint) 34%, transparent), transparent 65%),
         radial-gradient(circle at 18% 22%, rgba(124, 108, 255, 0.22), transparent 45%),
         radial-gradient(circle at 82% 28%, rgba(46, 196, 255, 0.16), transparent 45%),
         radial-gradient(circle at 50% 85%, rgba(92, 68, 220, 0.24), transparent 55%),
@@ -50,6 +53,7 @@
       background-size: 160% 160%;
       animation: gradientShift 14s ease-in-out infinite alternate;
       pointer-events: none;
+      transition: background 0.7s ease;
     }
 
     /* Subtle Mesh Waves Overlay */
@@ -63,15 +67,53 @@
       pointer-events: none;
     }
 
+    /* Expanding Neon Transition Overlay */
+    .neon-transition-overlay {
+      position: fixed;
+      left: var(--expand-x, 50%);
+      top: var(--expand-y, 50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--expand-color, #2ec4ff) 78%, #090b12 22%) 0%,
+        color-mix(in srgb, var(--expand-color, #2ec4ff) 45%, #07090f 55%) 55%,
+        #07090f 100%
+      );
+      box-shadow: 0 0 120px var(--expand-color, #2ec4ff);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9999;
+      transition: transform 1.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.55s ease;
+    }
+
+    .neon-transition-overlay.active {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(150);
+    }
+
+    .neon-transition-overlay.fade-out {
+      opacity: 0;
+    }
+
     @keyframes gradientShift {
-      0% {
-        background-position: 0% 20%;
+      0% { background-position: 0% 20%; }
+      50% { background-position: 100% 70%; }
+      100% { background-position: 25% 100%; }
+    }
+
+    @keyframes innerNeonBreathing {
+      0%, 100% {
+        box-shadow:
+          inset 0 0 12px color-mix(in srgb, var(--neon) 22%, transparent),
+          0 0 10px color-mix(in srgb, var(--neon) 18%, transparent);
       }
       50% {
-        background-position: 100% 70%;
-      }
-      100% {
-        background-position: 25% 100%;
+        box-shadow:
+          inset 0 0 26px color-mix(in srgb, var(--neon) 52%, transparent),
+          0 0 22px color-mix(in srgb, var(--neon) 38%, transparent);
       }
     }
 
@@ -117,15 +159,15 @@
       font-size: 0.85rem;
       font-weight: 600;
       color: var(--text-main);
-      background: rgba(124, 108, 255, 0.16);
-      border: 1px solid rgba(124, 108, 255, 0.45);
+      background: rgba(131, 56, 236, 0.24);
+      border: 1px solid rgba(131, 56, 236, 0.65);
       cursor: pointer;
       transition: background 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
     }
 
     .back-btn:hover {
-      background: rgba(124, 108, 255, 0.28);
-      border-color: var(--border-glow);
+      background: rgba(131, 56, 236, 0.38);
+      border-color: #b5179e;
       transform: translateY(-1px);
     }
 
@@ -196,17 +238,18 @@
       width: 100%;
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 16px;
+      gap: 20px;
     }
 
     .categories-grid {
       width: 100%;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
     }
 
     .panel-btn {
+      --neon: #7c6cff;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -216,7 +259,7 @@
       padding: 24px 16px;
       border-radius: 16px;
       background: var(--bg-card);
-      border: 1px solid var(--border-subtle);
+      border: 1px solid color-mix(in srgb, var(--neon) 45%, rgba(255, 255, 255, 0.12));
       backdrop-filter: blur(12px);
       color: var(--text-main);
       font-family: inherit;
@@ -224,20 +267,39 @@
       transition: transform 0.25s ease, border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
       position: relative;
       overflow: hidden;
+      animation: innerNeonBreathing 3.4s ease-in-out infinite;
     }
 
+    /* Distinct Neon Colors per Button */
+    .neon-admin    { --neon: #ff2e93; }
+    .neon-super    { --neon: #00f5d4; }
+    .neon-deo      { --neon: #ffbe0b; }
+    .neon-seller   { --neon: #8338ec; }
+    .neon-mangoes  { --neon: #ff9f1c; }
+    .neon-jewel    { --neon: #f72585; }
+    .neon-wood     { --neon: #00bbf9; }
+    .neon-skin     { --neon: #06d6a0; }
+    .neon-mobile   { --neon: #4cc9f0; }
+    .neon-crafts   { --neon: #fb5607; }
+    .neon-clothing { --neon: #b5179e; }
+
     .panel-btn.active-category {
-      border-color: var(--accent-cyan);
-      background: rgba(46, 196, 255, 0.14);
-      box-shadow: 0 0 18px rgba(46, 196, 255, 0.22);
+      border-color: var(--neon);
+      background: color-mix(in srgb, var(--neon) 18%, rgba(18, 22, 36, 0.85));
+      box-shadow: inset 0 0 28px color-mix(in srgb, var(--neon) 55%, transparent);
     }
 
     .panel-btn::before {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(135deg, rgba(124, 108, 255, 0.14), rgba(46, 196, 255, 0.08));
-      opacity: 0;
+      border-radius: 16px;
+      background: radial-gradient(
+        circle at 50% 50%,
+        color-mix(in srgb, var(--neon) 28%, transparent),
+        transparent 72%
+      );
+      opacity: 0.65;
       transition: opacity 0.25s ease;
       pointer-events: none;
     }
@@ -245,8 +307,10 @@
     .panel-btn:hover {
       transform: translateY(-5px);
       background: var(--bg-card-hover);
-      border-color: var(--border-glow);
-      box-shadow: 0 12px 28px rgba(10, 14, 30, 0.65), 0 0 20px rgba(124, 108, 255, 0.22);
+      border-color: var(--neon);
+      box-shadow:
+        inset 0 0 30px color-mix(in srgb, var(--neon) 48%, transparent),
+        0 12px 28px rgba(10, 14, 30, 0.65);
     }
 
     .panel-btn:hover::before {
@@ -260,14 +324,17 @@
       display: grid;
       place-items: center;
       margin-bottom: 14px;
-      background: linear-gradient(135deg, rgba(124, 108, 255, 0.24), rgba(46, 196, 255, 0.18));
-      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--neon) 32%, transparent), rgba(255, 255, 255, 0.06));
+      border: 1px solid color-mix(in srgb, var(--neon) 55%, rgba(255, 255, 255, 0.14));
+      box-shadow: inset 0 0 12px color-mix(in srgb, var(--neon) 35%, transparent);
+      position: relative;
+      z-index: 1;
     }
 
     .icon-box svg {
       width: 22px;
       height: 22px;
-      stroke: #e8ecff;
+      stroke: #f5f7ff;
       fill: none;
       stroke-width: 1.9;
       stroke-linecap: round;
@@ -279,11 +346,15 @@
       font-weight: 700;
       letter-spacing: 0.2px;
       margin-bottom: 5px;
+      position: relative;
+      z-index: 1;
     }
 
     .panel-sub {
       font-size: 0.8rem;
       color: var(--text-muted);
+      position: relative;
+      z-index: 1;
     }
 
     .selection-banner {
@@ -322,6 +393,16 @@
       z-index: 2;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      .panel-btn,
+      .animated-bg {
+        animation: none;
+      }
+      .neon-transition-overlay {
+        transition: opacity 0.25s ease;
+      }
+    }
+
     /* Tablet Breakpoint */
     @media (max-width: 1024px) {
       .panels-grid,
@@ -330,7 +411,7 @@
       }
     }
 
-    /* Mobile Responsive: Top bar + Logo stay fixed, only buttons scroll */
+    /* Mobile Responsive */
     @media (max-width: 640px) {
       body {
         height: 100vh;
@@ -368,9 +449,10 @@
       .panels-grid,
       .categories-grid {
         grid-template-columns: 1fr;
-        gap: 10px;
+        gap: 12px;
         width: 100%;
         padding-right: 2px;
+        padding-bottom: 12px;
       }
 
       .panel-btn {
@@ -407,6 +489,7 @@
 <body>
   <div class="animated-bg"></div>
   <div class="wave-overlay"></div>
+  <div class="neon-transition-overlay" id="neonTransitionOverlay" aria-hidden="true"></div>
 
   <header class="topbar">
     <a class="brand-mini" href="index.html" id="brandHomeBtn">
@@ -427,7 +510,7 @@
     <!-- Main Panels Screen -->
     <section class="screen-section" id="mainPanelsScreen" aria-label="Main Panels">
       <nav class="panels-grid">
-        <a class="panel-btn" href="admin.html">
+        <a class="panel-btn neon-admin" href="admin.html" data-neon="#ff2e93">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -440,7 +523,7 @@
           </div>
         </a>
 
-        <a class="panel-btn" href="Supervisor.html">
+        <a class="panel-btn neon-super" href="Supervisor.html" data-neon="#00f5d4">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -455,7 +538,7 @@
           </div>
         </a>
 
-        <a class="panel-btn" href="deo.html">
+        <a class="panel-btn neon-deo" href="deo.html" data-neon="#ffbe0b">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <rect x="2" y="4" width="20" height="16" rx="2" />
@@ -468,7 +551,7 @@
           </div>
         </a>
 
-        <button type="button" class="panel-btn" id="sellerPanelBtn">
+        <button type="button" class="panel-btn neon-seller" id="sellerPanelBtn" data-neon="#8338ec">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
@@ -491,7 +574,7 @@
       </div>
 
       <nav class="categories-grid" id="categoryButtonsGrid">
-        <button type="button" class="panel-btn category-btn" data-category="Mangoes">
+        <button type="button" class="panel-btn category-btn neon-mangoes" data-category="Mangoes" data-neon="#ff9f1c">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M12 3c2.5 0 4.5 1.5 5.5 3.5C19.5 8.5 19 13 16 17c-2 2.6-4.5 4-6.5 4-2.5 0-4.5-2.2-4.5-5.5 0-4.2 3-8.5 7-12.5z" />
@@ -504,7 +587,7 @@
           </div>
         </button>
 
-        <button type="button" class="panel-btn category-btn" data-category="Jewellery">
+        <button type="button" class="panel-btn category-btn neon-jewel" data-category="Jewellery" data-neon="#f72585">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <polygon points="6 3 18 3 22 9 12 21 2 9 6 3" />
@@ -517,7 +600,7 @@
           </div>
         </button>
 
-        <button type="button" class="panel-btn category-btn" data-category="Wood Furniture">
+        <button type="button" class="panel-btn category-btn neon-wood" data-category="Wood Furniture" data-neon="#00bbf9">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M4 11h16v6H4z" />
@@ -530,7 +613,7 @@
           </div>
         </button>
 
-        <button type="button" class="panel-btn category-btn" data-category="Skin Care">
+        <button type="button" class="panel-btn category-btn neon-skin" data-category="Skin Care" data-neon="#06d6a0">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
@@ -542,7 +625,7 @@
           </div>
         </button>
 
-        <button type="button" class="panel-btn category-btn" data-category="Mobile Accessories">
+        <button type="button" class="panel-btn category-btn neon-mobile" data-category="Mobile Accessories" data-neon="#4cc9f0">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <rect x="6" y="2" width="12" height="20" rx="2" />
@@ -555,7 +638,7 @@
           </div>
         </button>
 
-        <button type="button" class="panel-btn category-btn" data-category="Hand Crafts">
+        <button type="button" class="panel-btn category-btn neon-crafts" data-category="Hand Crafts" data-neon="#fb5607">
           <div class="icon-box">
             <svg viewBox="0 0 24 24">
               <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
@@ -564,6 +647,18 @@
           <div>
             <div class="panel-title">Hand Crafts</div>
             <div class="panel-sub">Artisan &amp; Handmade Items</div>
+          </div>
+        </button>
+
+        <button type="button" class="panel-btn category-btn neon-clothing" data-category="Clothing" data-neon="#b5179e">
+          <div class="icon-box">
+            <svg viewBox="0 0 24 24">
+              <path d="M6 3l4 3h4l4-3 3 5-3 2v11H6V10L3 8l3-5z" />
+            </svg>
+          </div>
+          <div>
+            <div class="panel-title">Clothing</div>
+            <div class="panel-sub">Apparel &amp; Collections</div>
           </div>
         </button>
       </nav>
@@ -584,6 +679,9 @@
     const selectionBanner = document.getElementById("selectionBanner");
     const categoryButtonsGrid = document.getElementById("categoryButtonsGrid");
     const categoryButtons = document.querySelectorAll(".category-btn");
+    const neonOverlay = document.getElementById("neonTransitionOverlay");
+
+    let isNavigating = false;
 
     const categoryRoutes = {
       "Mangoes": "Mangoes.html",
@@ -591,7 +689,8 @@
       "Wood Furniture": "WoodFurniture.html",
       "Skin Care": "SkinCare.html",
       "Mobile Accessories": "MobileAccessories.html",
-      "Hand Crafts": "HandCrafts.html"
+      "Hand Crafts": "HandCrafts.html",
+      "Clothing": "Clothing.html"
     };
 
     function clearCategorySelection() {
@@ -600,11 +699,34 @@
       selectionBanner.textContent = "";
     }
 
-    function openSellerScreen() {
-      mainPanelsScreen.classList.add("hidden");
-      sellerCategoriesScreen.classList.remove("hidden");
-      backToPanelsBtn.classList.remove("hidden");
-      clearCategorySelection();
+    function openSellerScreen(event) {
+      const neonColor = sellerPanelBtn.dataset.neon || "#8338ec";
+      const rect = sellerPanelBtn.getBoundingClientRect();
+      const x = event && event.clientX ? event.clientX : rect.left + rect.width / 2;
+      const y = event && event.clientY ? event.clientY : rect.top + rect.height / 2;
+
+      neonOverlay.classList.remove("fade-out");
+      neonOverlay.style.setProperty("--expand-color", neonColor);
+      neonOverlay.style.setProperty("--expand-x", `${x}px`);
+      neonOverlay.style.setProperty("--expand-y", `${y}px`);
+      document.documentElement.style.setProperty("--screen-tint", neonColor);
+      document.body.style.backgroundColor = `color-mix(in srgb, ${neonColor} 22%, #090b12 78%)`;
+
+      requestAnimationFrame(() => {
+        neonOverlay.classList.add("active");
+      });
+
+      setTimeout(() => {
+        mainPanelsScreen.classList.add("hidden");
+        sellerCategoriesScreen.classList.remove("hidden");
+        backToPanelsBtn.classList.remove("hidden");
+        clearCategorySelection();
+
+        neonOverlay.classList.add("fade-out");
+        setTimeout(() => {
+          neonOverlay.classList.remove("active", "fade-out");
+        }, 550);
+      }, 450);
     }
 
     function openMainPanels() {
@@ -612,10 +734,50 @@
       mainPanelsScreen.classList.remove("hidden");
       backToPanelsBtn.classList.add("hidden");
       clearCategorySelection();
+
+      document.documentElement.style.setProperty("--screen-tint", "transparent");
+      document.body.style.backgroundColor = "var(--bg-dark)";
+    }
+
+    function expandNeonAndNavigate(targetUrl, sourceEl, event) {
+      if (!targetUrl || isNavigating) return;
+      isNavigating = true;
+
+      const neonColor =
+        sourceEl?.dataset?.neon ||
+        (sourceEl ? getComputedStyle(sourceEl).getPropertyValue("--neon").trim() : "") ||
+        "#2ec4ff";
+
+      const rect = sourceEl ? sourceEl.getBoundingClientRect() : null;
+      const x = event && event.clientX ? event.clientX : rect ? rect.left + rect.width / 2 : window.innerWidth / 2;
+      const y = event && event.clientY ? event.clientY : rect ? rect.top + rect.height / 2 : window.innerHeight / 2;
+
+      neonOverlay.classList.remove("fade-out");
+      neonOverlay.style.setProperty("--expand-color", neonColor);
+      neonOverlay.style.setProperty("--expand-x", `${x}px`);
+      neonOverlay.style.setProperty("--expand-y", `${y}px`);
+      document.body.style.backgroundColor = neonColor;
+
+      requestAnimationFrame(() => {
+        neonOverlay.classList.add("active");
+      });
+
+      setTimeout(() => {
+        window.location.href = targetUrl;
+      }, 2000);
     }
 
     sellerPanelBtn.addEventListener("click", openSellerScreen);
     backToPanelsBtn.addEventListener("click", openMainPanels);
+
+    document.querySelectorAll(".panels-grid a.panel-btn").forEach((link) => {
+      link.addEventListener("click", (event) => {
+        const href = link.getAttribute("href");
+        if (!href) return;
+        event.preventDefault();
+        expandNeonAndNavigate(href, link, event);
+      });
+    });
 
     categoryButtonsGrid.addEventListener("click", (event) => {
       const btn = event.target.closest(".category-btn");
@@ -628,7 +790,7 @@
       btn.classList.add("active-category");
 
       if (targetUrl) {
-        window.location.href = targetUrl;
+        expandNeonAndNavigate(targetUrl, btn, event);
         return;
       }
 
