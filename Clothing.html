@@ -702,7 +702,7 @@
         </div>
       </div>
 
-      <!-- Tab 2: Add Product (Clothing Form Layout & Fields, No SellerID field, No Crop) -->
+      <!-- Tab 2: Add Product -->
       <div id="content-generate" class="tab-content card hidden">
         <div class="section-title">
           <span>Add Clothing Product</span>
@@ -753,14 +753,14 @@
             </div>
           </div>
 
-          <!-- Image Section (Direct Upload to Cloudinary) -->
+          <!-- Image Section (Auto Resize 400px Width + WebP Conversion) -->
           <div class="image-section">
-            <label class="field-label" for="imageInput">Product Image (Direct Upload to Cloudinary)</label>
+            <label class="field-label" for="imageInput">Product Image (Auto 400px width, proportional height, WebP)</label>
             <input type="file" id="imageInput" accept="image/*" required class="input-control" />
 
             <div id="croppedPreview" class="hidden" style="display: flex; align-items: center; gap: 10px;">
               <img id="previewImg" alt="Selected Preview" class="preview-thumb" />
-              <span style="font-size: 0.78rem; color: #4ade80; font-weight: 600;">Ready to upload</span>
+              <span id="previewImgMeta" style="font-size: 0.78rem; color: #4ade80; font-weight: 600;">Ready to upload</span>
             </div>
           </div>
 
@@ -862,9 +862,9 @@
         </div>
       </div>
 
-      <!-- Change Image Option in Edit Modal (Direct Upload) -->
+      <!-- Change Image Option in Edit Modal (Auto Resize 400px Width + WebP Conversion) -->
       <div class="image-section">
-        <label class="field-label" for="editImageInput">Change Image (Optional)</label>
+        <label class="field-label" for="editImageInput">Change Image (Optional — 400px width, WebP)</label>
         <input type="file" id="editImageInput" accept="image/*" class="input-control" />
 
         <div id="editCroppedPreview" style="display: flex; align-items: center; gap: 10px;">
@@ -897,6 +897,17 @@
     const DB_NODE_PATH = "Shop/Clothing/FemaleDress";
     const DEFAULT_IMAGE_URL = "https://res.cloudinary.com/dplro7rrh/image/upload/v1784826137/r61raxkoibm246xnbszu.webp";
     const START_PRODUCT_ID = 101;
+    const TARGET_IMAGE_WIDTH = 400;
+    const WEBP_QUALITY = 0.85;
+
+    const STANDARD_ORDER_STATUSES = [
+      "Waiting for Confirmation",
+      "Sent to Administrator",
+      "In Progress",
+      "Dispatched",
+      "Completed",
+      "Cancelled"
+    ];
 
     const firebaseConfig = {
       apiKey: "AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",
@@ -937,6 +948,15 @@
         return str.replace(/["']/g, "").trim();
       }
       return str || "";
+    }
+
+    function escapeAttr(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
     }
 
     function normalizePhone(val) {
@@ -1183,7 +1203,7 @@
     // ================= AUTO PRODUCT ID (101, 102, 103...) =================
     async function getNextProductIdNumber() {
       const snapshot = await db.ref(DB_NODE_PATH).once("value");
-      let maxId = START_PRODUCT_ID - 1; // 100 -> first is 101
+      let maxId = START_PRODUCT_ID - 1;
 
       if (snapshot.exists()) {
         const products = snapshot.val();
@@ -1217,44 +1237,135 @@
       });
     }
 
-    // ================= DIRECT IMAGE SELECTION (NO CROPPER) =================
-    document.getElementById("imageInput").addEventListener("change", function (e) {
-      const file = e.target.files && e.target.files[0];
-      if (file) {
-        selectedFile = file;
-        const reader = new FileReader();
-        reader.onload = function (event) {
-          document.getElementById("previewImg").src = event.target.result;
-          document.getElementById("croppedPreview").classList.remove("hidden");
+    // ================= IMAGE RESIZE (400px WIDTH, PROPORTIONAL HEIGHT) & WEBP CONVERSION =================
+    function convertImageToWebp400(file, quality = WEBP_QUALITY) {
+      return new Promise((resolve, reject) => {
+        if (!file || !file.type || !file.type.startsWith("image/")) {
+          reject(new Error("Please select a valid image file."));
+          return;
+        }
+
+        const objectUrl = URL.createObjectURL(file);
+        const img = new Image();
+
+        img.onload = () => {
+          URL.revokeObjectURL(objectUrl);
+
+          const srcWidth = img.naturalWidth || img.width;
+          const srcHeight = img.naturalHeight || img.height;
+
+          if (!srcWidth || !srcHeight) {
+            reject(new Error("Could not read image dimensions."));
+            return;
+          }
+
+          const targetWidth = TARGET_IMAGE_WIDTH;
+          const targetHeight = Math.max(1, Math.round((srcHeight / srcWidth) * targetWidth));
+
+          const canvas = document.createElement("canvas");
+          canvas.width = targetWidth;
+          canvas.height = targetHeight;
+
+          const ctx = canvas.getContext("2d");
+          if (!ctx) {
+            reject(new Error("Canvas context is not available."));
+            return;
+          }
+
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = "high";
+          ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+          canvas.toBlob(
+            (blob) => {
+              if (!blob) {
+                reject(new Error("WebP conversion is not supported in this browser."));
+                return;
+              }
+              const baseName = (file.name || "clothing_product").replace(/\.[^/.]+$/, "");
+              const webpFile = new File([blob], `${baseName}.webp`, {
+                type: "image/webp",
+                lastModified: Date.now()
+              });
+              resolve({ file: webpFile, width: targetWidth, height: targetHeight });
+            },
+            "image/webp",
+            quality
+          );
         };
-        reader.readAsDataURL(file);
-      } else {
+
+        img.onerror = () => {
+          URL.revokeObjectURL(objectUrl);
+          reject(new Error("Failed to load the selected image."));
+        };
+
+        img.src = objectUrl;
+      });
+    }
+
+    document.getElementById("imageInput").addEventListener("change", async function (e) {
+      const file = e.target.files && e.target.files[0];
+      const metaEl = document.getElementById("previewImgMeta");
+
+      if (!file) {
         selectedFile = null;
         document.getElementById("croppedPreview").classList.add("hidden");
+        return;
+      }
+
+      metaEl.textContent = "Converting to 400px WebP...";
+      metaEl.style.color = "#fbbf24";
+      document.getElementById("croppedPreview").classList.remove("hidden");
+
+      try {
+        const converted = await convertImageToWebp400(file);
+        selectedFile = converted.file;
+        document.getElementById("previewImg").src = URL.createObjectURL(converted.file);
+        const kb = (converted.file.size / 1024).toFixed(1);
+        metaEl.textContent = `Ready: ${converted.width}×${converted.height}px • WebP (${kb} KB)`;
+        metaEl.style.color = "#4ade80";
+      } catch (err) {
+        selectedFile = null;
+        e.target.value = "";
+        document.getElementById("croppedPreview").classList.add("hidden");
+        alert(err.message);
       }
     });
 
-    document.getElementById("editImageInput").addEventListener("change", function (e) {
+    document.getElementById("editImageInput").addEventListener("change", async function (e) {
       const file = e.target.files && e.target.files[0];
-      if (file) {
-        editSelectedFile = file;
-        const reader = new FileReader();
-        reader.onload = function (event) {
-          document.getElementById("editPreviewImg").src = event.target.result;
-          document.getElementById("editImgStatus").textContent = "New image selected";
-          document.getElementById("editImgStatus").style.color = "#4ade80";
-        };
-        reader.readAsDataURL(file);
-      } else {
+      const statusEl = document.getElementById("editImgStatus");
+
+      if (!file) {
         editSelectedFile = null;
-        document.getElementById("editImgStatus").textContent = "Current image kept unless changed";
-        document.getElementById("editImgStatus").style.color = "var(--text-muted)";
+        statusEl.textContent = "Current image kept unless changed";
+        statusEl.style.color = "var(--text-muted)";
+        return;
+      }
+
+      statusEl.textContent = "Converting to 400px WebP...";
+      statusEl.style.color = "#fbbf24";
+
+      try {
+        const converted = await convertImageToWebp400(file);
+        editSelectedFile = converted.file;
+        document.getElementById("editPreviewImg").src = URL.createObjectURL(converted.file);
+        const kb = (converted.file.size / 1024).toFixed(1);
+        statusEl.textContent = `New WebP ready: ${converted.width}×${converted.height}px (${kb} KB)`;
+        statusEl.style.color = "#4ade80";
+      } catch (err) {
+        editSelectedFile = null;
+        e.target.value = "";
+        statusEl.textContent = "Current image kept unless changed";
+        statusEl.style.color = "var(--text-muted)";
+        alert(err.message);
       }
     });
 
     async function uploadToCloudinary(file) {
+      const converted = file.type === "image/webp" ? { file } : await convertImageToWebp400(file);
       const formData = new FormData();
-      formData.append("file", file, file.name || "clothing_product");
+      formData.append("file", converted.file, converted.file.name || "clothing_product.webp");
       formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
 
       const response = await fetch(CLOUDINARY_URL, { method: "POST", body: formData });
@@ -1276,7 +1387,7 @@
           return;
         }
 
-        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading image...`;
+        btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading WebP image...`;
         const uploadedUrl = await uploadToCloudinary(selectedFile);
 
         btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Publishing...`;
@@ -1357,18 +1468,18 @@
 
             container.innerHTML += `
               <div class="item-card">
-                <img src="${imgUrl}" alt="${titleVal}" />
+                <img src="${imgUrl}" alt="${escapeAttr(titleVal)}" />
                 <div class="item-body">
-                  <div class="item-title">${titleVal}</div>
-                  <div style="color: var(--text-muted);">ID: <span class="mono-code">${pidVal}</span>${sellerVal ? ` • Seller: <span class="mono-code">${sellerVal}</span>` : ""}</div>
-                  <div class="item-price">Rs. ${priceVal} • Stock: ${stockVal}</div>
-                  <div class="item-desc mono-code">Colour: ${colourVal || "N/A"} | Size: ${sizeVal || "N/A"} | Pieces: ${piecesVal} | Stuff: ${stuffVal || "N/A"}</div>
+                  <div class="item-title">${escapeAttr(titleVal)}</div>
+                  <div style="color: var(--text-muted);">ID: <span class="mono-code">${escapeAttr(pidVal)}</span>${sellerVal ? ` • Seller: <span class="mono-code">${escapeAttr(sellerVal)}</span>` : ""}</div>
+                  <div class="item-price">Rs. ${escapeAttr(priceVal)} • Stock: ${escapeAttr(stockVal)}</div>
+                  <div class="item-desc mono-code">Colour: ${escapeAttr(colourVal || "N/A")} | Size: ${escapeAttr(sizeVal || "N/A")} | Pieces: ${escapeAttr(piecesVal)} | Stuff: ${escapeAttr(stuffVal || "N/A")}</div>
                 </div>
                 <div style="display: flex; flex-direction: column; gap: 6px;">
                   <button type="button" onclick="openEditModalEncoded('${payloadEncoded}')" class="icon-action-btn edit" title="Edit">
                     <i class="fa-solid fa-pen"></i>
                   </button>
-                  <button type="button" onclick="deleteProduct('${key}')" class="icon-action-btn del" title="Delete">
+                  <button type="button" onclick="deleteProduct('${escapeAttr(key)}')" class="icon-action-btn del" title="Delete">
                     <i class="fa-solid fa-trash"></i>
                   </button>
                 </div>
@@ -1433,7 +1544,7 @@
         let updatedImageUrl = document.getElementById("editCurrentImageUrl").value || DEFAULT_IMAGE_URL;
 
         if (editSelectedFile) {
-          btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading image...`;
+          btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Uploading WebP image...`;
           updatedImageUrl = await uploadToCloudinary(editSelectedFile);
         }
 
@@ -1465,6 +1576,7 @@
       const container = document.getElementById("ordersList");
       container.innerHTML = getLoadingHTML("Loading orders...");
 
+      db.ref("Orders").off("value");
       db.ref("Orders").on("value", (snapshot) => {
         container.innerHTML = "";
         let orderCount = 0;
@@ -1481,36 +1593,75 @@
             const cleanTotal = cleanVal(order.TotalAmount);
             const cleanOrderNmbr = cleanVal(order.OrderNmbr || order.OrderID);
             const cleanOrderDate = cleanVal(order.OrderDate);
+            const rawPaidAmount = order.PaidAmount ?? order.paidAmount ?? "";
+            const cleanPaidAmount = rawPaidAmount === "" ? "" : cleanVal(rawPaidAmount);
+
+            const isStandardStatus = STANDARD_ORDER_STATUSES.includes(cleanStatus);
+            const selectedOption = isStandardStatus ? cleanStatus : "Other";
+            const customStatusValue = isStandardStatus ? "" : cleanStatus;
+            const domKey = encodeURIComponent(`${branch}__${phoneKey}__${orderKey}`).replace(/%/g, "_");
+
+            const statusOptionsHTML = STANDARD_ORDER_STATUSES.map(
+              (st) => `<option value="${escapeAttr(st)}" ${selectedOption === st ? "selected" : ""}>${escapeAttr(st)}</option>`
+            ).join("");
 
             container.innerHTML += `
               <div class="item-card" style="flex-direction: column;">
                 <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 8px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 6px;">
                   <div>
-                    <div class="item-title">${cleanDesc || "Order"}</div>
-                    <div style="font-size: 0.74rem; color: var(--text-muted);">Order #: <span class="mono-code">${cleanOrderNmbr || orderKey}</span> • <span style="color: var(--accent-cyan);">${branch}</span></div>
+                    <div class="item-title">${escapeAttr(cleanDesc || "Order")}</div>
+                    <div style="font-size: 0.74rem; color: var(--text-muted);">Order #: <span class="mono-code">${escapeAttr(cleanOrderNmbr || orderKey)}</span> • <span style="color: var(--accent-cyan);">${escapeAttr(branch)}</span></div>
                   </div>
                   <span style="padding: 3px 9px; border-radius: 999px; font-size: 0.72rem; font-weight: 700; background: ${cleanStatus === "Completed" || branch === "Completed" ? "rgba(34,197,94,0.18)" : "rgba(245,158,11,0.18)"}; color: ${cleanStatus === "Completed" || branch === "Completed" ? "#4ade80" : "#fbbf24"};">
-                    ${cleanStatus}
+                    ${escapeAttr(cleanStatus)}
                   </span>
                 </div>
 
                 <div style="width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; font-size: 0.76rem; color: var(--text-muted);">
-                  <div><strong style="color: var(--text-main);">Customer:</strong> ${cleanName || "N/A"}</div>
-                  <div><strong style="color: var(--text-main);">Mobile:</strong> ${cleanMobile || "N/A"}</div>
-                  <div><strong style="color: var(--text-main);">Amount:</strong> Rs. ${cleanTotal}</div>
-                  <div><strong style="color: var(--text-main);">Date:</strong> ${cleanOrderDate}</div>
+                  <div><strong style="color: var(--text-main);">Customer:</strong> ${escapeAttr(cleanName || "N/A")}</div>
+                  <div><strong style="color: var(--text-main);">Mobile:</strong> ${escapeAttr(cleanMobile || "N/A")}</div>
+                  <div><strong style="color: var(--text-main);">Amount:</strong> Rs. ${escapeAttr(cleanTotal)}</div>
+                  <div><strong style="color: var(--text-main);">Date:</strong> ${escapeAttr(cleanOrderDate)}</div>
+                  <div><strong style="color: var(--text-main);">Paid Amount:</strong> ${cleanPaidAmount !== "" ? `Rs. ${escapeAttr(cleanPaidAmount)}` : "Not set"}</div>
                 </div>
 
-                <div style="width: 100%; display: flex; align-items: center; gap: 8px; padding-top: 6px; border-top: 1px solid var(--border-subtle);">
-                  <label style="font-size: 0.76rem; font-weight: 600;">Status:</label>
-                  <select onchange="updateOrderStatus('${branch}', '${phoneKey}', '${orderKey}', this.value)" class="select-control" style="width: auto; padding: 5px 10px; font-size: 0.76rem;">
-                    <option value="Waiting for Confirmation" ${cleanStatus === "Waiting for Confirmation" ? "selected" : ""}>Waiting for Confirmation</option>
-                    <option value="Sent to Administrator" ${cleanStatus === "Sent to Administrator" ? "selected" : ""}>Sent to Administrator</option>
-                    <option value="In Progress" ${cleanStatus === "In Progress" ? "selected" : ""}>In Progress</option>
-                    <option value="Dispatched" ${cleanStatus === "Dispatched" ? "selected" : ""}>Dispatched</option>
-                    <option value="Completed" ${cleanStatus === "Completed" ? "selected" : ""}>Completed</option>
-                    <option value="Cancelled" ${cleanStatus === "Cancelled" ? "selected" : ""}>Cancelled</option>
+                <div style="width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--border-subtle);">
+                  <label for="statusSelect_${domKey}" style="font-size: 0.76rem; font-weight: 600;">Status:</label>
+                  <select id="statusSelect_${domKey}" onchange="toggleCustomStatusInput('${domKey}')" class="select-control" style="width: auto; min-width: 185px; padding: 6px 10px; font-size: 0.76rem;">
+                    ${statusOptionsHTML}
+                    <option value="Other" ${selectedOption === "Other" ? "selected" : ""}>Other</option>
                   </select>
+
+                  <input
+                    type="text"
+                    id="customStatus_${domKey}"
+                    value="${escapeAttr(customStatusValue)}"
+                    placeholder="Enter custom status..."
+                    class="input-control ${selectedOption === "Other" ? "" : "hidden"}"
+                    style="width: auto; min-width: 175px; flex: 1; padding: 6px 10px; font-size: 0.76rem;"
+                  />
+
+                  <label for="paidAmount_${domKey}" style="font-size: 0.76rem; font-weight: 600;">Paid Amount:</label>
+                  <input
+                    type="number"
+                    id="paidAmount_${domKey}"
+                    min="0"
+                    step="any"
+                    value="${escapeAttr(cleanPaidAmount)}"
+                    placeholder="e.g. 2000"
+                    class="input-control mono-code"
+                    style="width: 130px; padding: 6px 10px; font-size: 0.76rem;"
+                  />
+
+                  <button
+                    type="button"
+                    id="updateBtn_${domKey}"
+                    onclick="updateOrderDetails('${escapeAttr(branch)}', '${escapeAttr(phoneKey)}', '${escapeAttr(orderKey)}', '${domKey}')"
+                    class="btn-primary"
+                    style="width: auto; padding: 6px 14px; font-size: 0.76rem;"
+                  >
+                    <i class="fa-solid fa-floppy-disk"></i> Update
+                  </button>
                 </div>
               </div>
             `;
@@ -1525,15 +1676,69 @@
       });
     }
 
-    window.updateOrderStatus = function (branch, phoneKey, orderKey, newStatus) {
+    window.toggleCustomStatusInput = function (domKey) {
+      const selectEl = document.getElementById(`statusSelect_${domKey}`);
+      const customEl = document.getElementById(`customStatus_${domKey}`);
+      if (!selectEl || !customEl) return;
+
+      if (selectEl.value === "Other") {
+        customEl.classList.remove("hidden");
+        customEl.focus();
+      } else {
+        customEl.classList.add("hidden");
+      }
+    };
+
+    window.updateOrderDetails = function (branch, phoneKey, orderKey, domKey) {
+      const selectEl = document.getElementById(`statusSelect_${domKey}`);
+      const customEl = document.getElementById(`customStatus_${domKey}`);
+      const paidEl = document.getElementById(`paidAmount_${domKey}`);
+      const btnEl = document.getElementById(`updateBtn_${domKey}`);
+
+      if (!selectEl || !paidEl) return;
+
+      let finalStatus = selectEl.value;
+      if (finalStatus === "Other") {
+        finalStatus = (customEl ? customEl.value : "").trim();
+        if (!finalStatus) {
+          alert("Please enter a custom status.");
+          if (customEl) customEl.focus();
+          return;
+        }
+      }
+
+      const paidRaw = paidEl.value.trim();
+      const payload = { Status: finalStatus };
+
+      if (paidRaw !== "") {
+        const paidAmountVal = Number(paidRaw);
+        if (Number.isNaN(paidAmountVal) || paidAmountVal < 0) {
+          alert("Please enter a valid Paid Amount.");
+          paidEl.focus();
+          return;
+        }
+        payload.PaidAmount = paidAmountVal;
+      }
+
+      if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> Updating...`;
+      }
+
       db.ref(`Orders/${branch}/${phoneKey}/${orderKey}`)
-        .update({ Status: newStatus })
+        .update(payload)
         .then(() => {
-          alert("Order status updated.");
+          alert("Order updated.");
           loadIncomeStats();
         })
         .catch((e) => {
-          alert("Failed to update status: " + e.message);
+          alert("Failed to update order: " + e.message);
+        })
+        .finally(() => {
+          if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Update`;
+          }
         });
     };
 
