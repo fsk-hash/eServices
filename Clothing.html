@@ -635,7 +635,7 @@
         <div class="login-brand">
           <img src="Logo.webp" alt="eServices Logo" />
           <h1 style="font-size: 1.15rem; font-weight: 700;">Clothing Portal</h1>
-          <p style="font-size: 0.78rem; color: var(--text-muted);">Sign in with your eServices Seller or Admin account</p>
+          <p style="font-size: 0.78rem; color: var(--text-muted);">Sign in with your eServices Seller, Supervisor, or Admin account</p>
         </div>
 
         <form id="loginForm" onsubmit="handleLogin(event)" style="margin-top: 14px; display: flex; flex-direction: column; gap: 11px;">
@@ -680,7 +680,7 @@
       <!-- Tab 1: Profile -->
       <div id="content-profile" class="tab-content card">
         <div class="section-title">
-          <span>Seller / Admin Profile</span>
+          <span>Seller / Supervisor / Admin Profile</span>
           <span class="section-sub" id="headerSellerName"></span>
         </div>
         <div class="alert-info">
@@ -756,7 +756,7 @@
             </div>
             <div class="field-group">
               <label class="field-label" for="stock">Stock</label>
-              <input type="number" id="stock" min="0" placeholder="e.g. 10" required class="input-control mono-code" />
+              <input type="text" id="stock" placeholder="e.g. 10, Available, Out of Stock" required class="input-control" />
             </div>
           </div>
 
@@ -866,7 +866,7 @@
         </div>
         <div class="field-group">
           <label class="field-label" for="editStock">Stock</label>
-          <input type="number" id="editStock" min="0" class="input-control mono-code" />
+          <input type="text" id="editStock" placeholder="e.g. 10, Available, Out of Stock" class="input-control" />
         </div>
       </div>
 
@@ -1029,7 +1029,13 @@
               const userData = snapshot.val();
               const accountType = cleanVal(userData.AccountType || userData.UserType).toLowerCase();
 
-              if (accountType === "admin" || accountType === "administrator" || accountType === "seller" || accountType === "") {
+              if (
+                accountType === "admin" ||
+                accountType === "administrator" ||
+                accountType === "supervisor" ||
+                accountType === "seller" ||
+                accountType === ""
+              ) {
                 currentUserMobile = mobileInput;
                 fetchSellerProfile(mobileInput, userData);
               } else {
@@ -1418,6 +1424,7 @@
         const targetPath = getCategoryDbPath(catKey);
         const nextIdNum = await getNextProductIdNumber(targetPath);
         const idStr = String(nextIdNum);
+        const stockText = document.getElementById("stock").value.trim() || "0";
 
         const productPayload = {
           Colour: document.getElementById("color").value.trim(),
@@ -1428,7 +1435,7 @@
           ProductID: idStr,
           Seller: currentUserMobile,
           Size: document.getElementById("size").value.trim(),
-          Stock: parseInt(document.getElementById("stock").value, 10) || 0,
+          Stock: stockText,
           Stuff: document.getElementById("stuff").value.trim()
         };
 
@@ -1504,7 +1511,7 @@
         const piecesVal = item.Pieces ?? 1;
         const stuffVal = cleanVal(item.Stuff);
         const priceVal = item.Price ?? 0;
-        const stockVal = item.Stock ?? 0;
+        const stockVal = item.Stock !== undefined && item.Stock !== null ? String(item.Stock).trim() : "0";
 
         const payloadEncoded = encodeURIComponent(JSON.stringify({
           key,
@@ -1573,7 +1580,7 @@
       document.getElementById("editPieces").value = data.Pieces ?? 1;
       document.getElementById("editStuff").value = data.Stuff || "";
       document.getElementById("editPrice").value = data.Price ?? 0;
-      document.getElementById("editStock").value = data.Stock ?? 0;
+      document.getElementById("editStock").value = data.Stock ?? "";
 
       document.getElementById("editCurrentImageUrl").value = imgUrl;
       document.getElementById("editPreviewImg").src = imgUrl;
@@ -1611,7 +1618,7 @@
           Pieces: parseInt(document.getElementById("editPieces").value, 10) || 1,
           Stuff: document.getElementById("editStuff").value.trim(),
           Price: parseFloat(document.getElementById("editPrice").value) || 0,
-          Stock: parseInt(document.getElementById("editStock").value, 10) || 0,
+          Stock: document.getElementById("editStock").value.trim() || "0",
           ImageURL: updatedImageUrl
         };
 
