@@ -142,6 +142,7 @@
           <option value="Federal">Federal Jobs</option>
           <option value="GovtSector">Government Jobs</option>
           <option value="Private">Private Jobs</option>
+          <option value="Internships">Internships</option>
         </select>
       </div>
     </div>
@@ -158,7 +159,7 @@
     <div class="p-2.5">
       <!-- Add/Edit Job Sub-Tab -->
       <div id="add-job-tab" class="admin-tab-content active justify-center">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-4xl mx-auto p-3 w-full">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-6xl mx-auto p-2.5 w-full">
           <div id="duplicateWarning" class="hidden mb-2 p-2 bg-amber-50 border border-amber-300 rounded-lg text-amber-800 text-xs flex items-center justify-between">
             <div>
               <span class="font-bold">⚠️ خبردار (Duplicate Warning):</span>
@@ -167,12 +168,12 @@
             <button type="button" onclick="document.getElementById('duplicateWarning').classList.add('hidden')" class="text-amber-800 font-bold px-2">✕</button>
           </div>
 
-          <form id="jobForm" onsubmit="saveJob(event)" class="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+          <form id="jobForm" onsubmit="saveJob(event)" class="grid grid-cols-1 md:grid-cols-3 gap-1.5 text-xs">
             <input type="hidden" id="editJobId">
             <input type="hidden" id="editJobStatus">
             <input type="hidden" id="editJobResearcher">
 
-            <div class="md:col-span-2">
+            <div class="md:col-span-3">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Auto-Generated ID:</label>
               <input type="text" id="jobId" readonly class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-500 rounded-lg outline-none font-mono font-bold" placeholder="Generating ID...">
             </div>
@@ -235,9 +236,26 @@
               <input type="text" id="experience" placeholder="e.g. Fresh or 2 years experience" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
             </div>
 
-            <div>
-              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Last Date to Apply:</label>
-              <input type="date" id="lastDate" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            <div class="bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-1 mb-1">
+                <label class="block font-medium text-slate-600 text-[11px]">Last Date to Apply:</label>
+                <div class="flex items-center gap-3 text-[10px] font-semibold text-slate-700">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="jobDateMode" id="jobDateModePicker" value="picker" checked onchange="toggleJobDateMode()">
+                    <span>Date Picker</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="jobDateMode" id="jobDateModeOther" value="other" onchange="toggleJobDateMode()">
+                    <span>Other</span>
+                  </label>
+                </div>
+              </div>
+              <div id="jobDatePickerWrapper">
+                <input type="date" id="lastDate" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+              <div id="jobDateOtherWrapper" class="hidden">
+                <input type="text" id="lastDateOther" placeholder="e.g. Open / Announced Soon / 31-12-2026" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
             </div>
 
             <div>
@@ -250,26 +268,47 @@
               <input type="text" id="jobFee" placeholder="e.g. 300" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none">
             </div>
 
-            <div class="md:col-span-2">
+            <div class="md:col-span-3">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Alert Message:</label>
               <textarea id="alertMessage" rows="1" placeholder="Enter alert or warning details here..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none"></textarea>
             </div>
 
-            <div id="researcherSelectionWrapper" class="hidden md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-2 pt-1.5 border-t border-slate-100">
-              <div>
-                <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Researcher Selection:</label>
-                <select id="researcherOptionSelect" onchange="onResearcherOptionChange()" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium bg-white">
-                  <option value="myself">My Self</option>
-                  <option value="other">Other</option>
-                </select>
+            <div class="md:col-span-3 grid grid-cols-1 md:grid-cols-3 gap-2 pt-1 border-t border-slate-100 items-end">
+              <div id="researcherSelectionWrapper" class="hidden md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <div>
+                  <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Researcher Selection:</label>
+                  <select id="researcherOptionSelect" onchange="onResearcherOptionChange()" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium bg-white">
+                    <option value="myself">My Self</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+                <div id="otherMobileWrapper" class="hidden">
+                  <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Other Mobile Number (11 Digits):</label>
+                  <input type="text" id="otherMobileInput" maxlength="11" placeholder="e.g. 03001234567" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+                </div>
               </div>
-              <div id="otherMobileWrapper" class="hidden">
-                <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Other Mobile Number (11 Digits):</label>
-                <input type="text" id="otherMobileInput" maxlength="11" placeholder="e.g. 03001234567" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+
+              <div id="alsoAddInternshipWrapper" class="flex items-center py-1">
+                <label id="alsoAddInternshipCheckboxRow" class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                  <input type="checkbox" id="alsoAddToInternship" onchange="toggleInternshipPosterUI()" class="w-3.5 h-3.5 rounded border-slate-300 text-blue-600 focus:ring-blue-500">
+                  <span>Also Add This to Internship</span>
+                </label>
+              </div>
+
+              <div id="internshipPosterContainer" class="hidden md:col-span-3 bg-blue-50/70 border border-blue-200 rounded-lg p-2 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <button type="button" onclick="triggerInternshipPosterSelect()" class="bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold px-3 py-1 rounded-lg shadow-sm transition">Upload Internship Poster</button>
+                  <input type="file" id="internshipPosterInput" accept="image/*" onchange="handleInternshipPosterSelect(event)" class="hidden">
+                  <span id="internshipPosterInfo" class="text-[11px] text-slate-600 font-medium">No poster selected (ImageURL will be empty)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <img id="internshipPosterPreview" src="" alt="Internship Poster Preview" class="hidden w-10 h-10 object-cover rounded border border-slate-300 bg-white">
+                  <button type="button" id="clearInternshipPosterBtn" onclick="clearInternshipPoster()" class="hidden text-[11px] text-rose-600 hover:underline font-semibold">Remove</button>
+                </div>
               </div>
             </div>
 
-            <div class="md:col-span-2 pt-1.5 border-t border-slate-100 flex gap-2 justify-end">
+            <div class="md:col-span-3 pt-1 border-t border-slate-100 flex gap-2 justify-end">
               <button type="button" id="cancelEditBtn" onclick="resetForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg transition text-xs">Cancel</button>
               <button type="submit" id="submitBtn" class="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1 px-5 rounded-lg shadow-sm transition text-xs">Save Record</button>
             </div>
@@ -410,7 +449,7 @@
 
             <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 500px Width · WebP · Cloudinary):</label>
+                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
                 <input type="file" id="schemeImageInput" accept="image/*" onchange="handleSchemeImageSelect(event)" class="text-xs bg-white border border-slate-300 rounded-lg p-1 w-full sm:w-auto">
               </div>
               <div class="flex items-center gap-2.5">
@@ -567,7 +606,7 @@
 
             <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 500px Width · WebP · Cloudinary):</label>
+                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
                 <input type="file" id="scholarshipImageInput" accept="image/*" onchange="handleScholarshipImageSelect(event)" class="text-xs bg-white border border-slate-300 rounded-lg p-1 w-full sm:w-auto">
               </div>
               <div class="flex items-center gap-2.5">
@@ -647,7 +686,7 @@ const allowedRoles=['supervisor','administrator','deo'];
 let me=null,meMobile='',userData=null,orders={},completedOrders={},workerRecord={},paymentShares={},jobSourceRecords={},busyCount=0,attendancePresent=false;
 let notificationTimeout,activeExpiredJobs=[],localJobsCache={},adminListenerRef=null;
 let localSchemesCache={},schemesListenerRef=null,selectedSchemeWebpBlob=null;
-let localScholarshipsCache={},scholarshipsListenerRef=null,selectedScholarshipWebpBlob=null;
+let localScholarshipsCache={},scholarshipsListenerRef=null,selectedScholarshipWebpBlob=null,selectedInternshipPosterBlob=null;
 
 const $=id=>document.getElementById(id);
 function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').style.display=busyCount?'flex':'none'}
@@ -876,6 +915,7 @@ function getJobCategoryFromId(jobId){
   if(/^Fed/i.test(id))return 'Federal';
   if(/^Govt/i.test(id))return 'GovtSector';
   if(/^Pvt/i.test(id))return 'Private';
+  if(/^\d+$/.test(id))return 'Internships';
   return '';
 }
 
@@ -1318,20 +1358,118 @@ async function saveWork(mobile,id){
 
 /* ================= JOBS UPDATE PANELS LOGIC ================= */
 function getCurrentCategory(){return $('globalCategorySelect').value}
-function getCategoryDBPath(){return 'Jobs/'+getCurrentCategory()}
-function getIDPrefix(){
-  const cat=getCurrentCategory();
+function getCategoryDBPath(cat=getCurrentCategory()){return 'Jobs/'+cat}
+function isInternshipsCategory(cat=getCurrentCategory()){return cat==='Internships'}
+function getIDPrefix(cat=getCurrentCategory()){
   if(cat==='Banking')return 'Bank';
   if(cat==='Federal')return 'Fed';
   if(cat==='GovtSector')return 'Govt';
   if(cat==='Private')return 'Pvt';
+  if(cat==='Internships')return '';
   return 'Job';
+}
+function toggleJobDateMode(){
+  const isOther=$('jobDateModeOther')&&$('jobDateModeOther').checked;
+  if(isOther){
+    $('jobDatePickerWrapper').classList.add('hidden');
+    $('jobDateOtherWrapper').classList.remove('hidden');
+  }else{
+    $('jobDatePickerWrapper').classList.remove('hidden');
+    $('jobDateOtherWrapper').classList.add('hidden');
+  }
+}
+function setJobLastDateUI(lastDateStr){
+  const val=String(lastDateStr||'').trim();
+  if(/^\d{2}-\d{2}-\d{4}$/.test(val)){
+    $('jobDateModePicker').checked=true;
+    $('jobDateModeOther').checked=false;
+    toggleJobDateMode();
+    $('lastDate').value=convertDateToInput(val);
+    $('lastDateOther').value='';
+  }else if(val){
+    $('jobDateModeOther').checked=true;
+    $('jobDateModePicker').checked=false;
+    toggleJobDateMode();
+    $('lastDateOther').value=val;
+    $('lastDate').value='';
+  }else{
+    $('jobDateModePicker').checked=true;
+    $('jobDateModeOther').checked=false;
+    toggleJobDateMode();
+    $('lastDate').value='';
+    $('lastDateOther').value='';
+  }
+}
+function getJobLastDateValue(){
+  if($('jobDateModeOther')&&$('jobDateModeOther').checked){
+    return String($('lastDateOther').value||'').trim();
+  }
+  return convertDateToDB($('lastDate').value);
+}
+function toggleInternshipPosterUI(){
+  const cat=getCurrentCategory();
+  const checked=Boolean($('alsoAddToInternship')&&$('alsoAddToInternship').checked);
+  const container=$('internshipPosterContainer');
+  if(!container)return;
+  if(cat==='Internships'||checked){
+    container.classList.remove('hidden');
+  }else{
+    container.classList.add('hidden');
+  }
+}
+function triggerInternshipPosterSelect(){
+  const inp=$('internshipPosterInput');
+  if(inp)inp.click();
+}
+function clearInternshipPoster(){
+  selectedInternshipPosterBlob=null;
+  if($('internshipPosterInput'))$('internshipPosterInput').value='';
+  if($('internshipPosterPreview')){$('internshipPosterPreview').src='';$('internshipPosterPreview').classList.add('hidden');}
+  if($('clearInternshipPosterBtn'))$('clearInternshipPosterBtn').classList.add('hidden');
+  if($('internshipPosterInfo'))$('internshipPosterInfo').textContent='No poster selected (ImageURL will be empty)';
+}
+async function handleInternshipPosterSelect(e){
+  const file=e.target.files&&e.target.files[0];
+  if(!file){clearInternshipPoster();return;}
+  try{
+    const {blob,width,height}=await resizeImageToWebp400(file);
+    selectedInternshipPosterBlob=blob;
+    $('internshipPosterPreview').src=URL.createObjectURL(blob);
+    $('internshipPosterPreview').classList.remove('hidden');
+    $('clearInternshipPosterBtn').classList.remove('hidden');
+    $('internshipPosterInfo').textContent=`${width}×${height}px WebP (${Math.round(blob.size/1024)} KB)`;
+  }catch(err){
+    clearInternshipPoster();
+    alert(err.message||'Poster processing failed.');
+  }
+}
+async function uploadInternshipPosterToCloudinary(webpBlob){
+  const formData=new FormData();
+  formData.append('file',webpBlob,'internship_poster.webp');
+  formData.append('upload_preset',CLOUDINARY_UPLOAD_PRESET);
+  const response=await fetch(CLOUDINARY_URL,{method:'POST',body:formData});
+  if(!response.ok)throw new Error('Cloudinary internship poster upload failed.');
+  const data=await response.json();
+  return data.secure_url;
 }
 function updateCategoryUI(){
   const cat=getCurrentCategory();
   const bankContainer=$('selectBankContainer');
   if(cat==='Banking'){bankContainer.classList.remove('hidden')}
   else{bankContainer.classList.add('hidden');$('selectBankField').value=''}
+  const alsoWrapper=$('alsoAddInternshipWrapper');
+  const alsoCheck=$('alsoAddToInternship');
+  if(alsoWrapper){
+    alsoWrapper.classList.remove('hidden');
+    const checkboxRow=$('alsoAddInternshipCheckboxRow');
+    if(isInternshipsCategory(cat)){
+      if(alsoCheck)alsoCheck.checked=false;
+      if(checkboxRow)checkboxRow.classList.add('hidden');
+    }else{
+      if(checkboxRow)checkboxRow.classList.remove('hidden');
+    }
+    toggleInternshipPosterUI();
+  }
 }
 function onResearcherOptionChange(){
   if(!isAdministratorUser())return;
@@ -1355,26 +1493,39 @@ function switchAdminSubTab(tabId,button){
   button.classList.remove('text-slate-500','border-transparent');
   button.classList.add('text-blue-600','border-blue-600');
 }
+async function getNextCategoryJobId(cat){
+  const dbPath=getCategoryDBPath(cat);
+  const prefix=getIDPrefix(cat);
+  const snapshot=await db.ref(dbPath).once('value');
+  const data=snapshot.val();
+  let nextNum=101;
+  if(data&&typeof data==='object'){
+    let nums=[];
+    Object.keys(data).forEach(k=>{
+      let rawKey=String(k).trim();
+      let n;
+      if(cat==='Internships'){
+        if(/^\d+$/.test(rawKey))n=parseInt(rawKey,10);
+      }else{
+        let regex=new RegExp('^'+prefix,'i');
+        n=parseInt(rawKey.replace(regex,''),10);
+      }
+      if(!isNaN(n))nums.push(n);
+    });
+    if(nums.length>0){
+      let maxNum=Math.max(...nums);
+      nextNum=maxNum>=101?maxNum+1:101;
+    }
+  }
+  return cat==='Internships'?String(nextNum):prefix+nextNum;
+}
 function getLatestJobId(){
   if($('editJobId').value)return;
-  const dbPath=getCategoryDBPath();
-  const prefix=getIDPrefix();
-  db.ref(dbPath).once('value',snapshot=>{
-    let data=snapshot.val();
-    let nextNum=101;
-    if(data){
-      let nums=[];
-      Object.keys(data).forEach(k=>{
-        let regex=new RegExp('^'+prefix,'i');
-        let n=parseInt(k.replace(regex,''),10);
-        if(!isNaN(n))nums.push(n);
-      });
-      if(nums.length>0){
-        let maxNum=Math.max(...nums);
-        nextNum=maxNum>=101?maxNum+1:101;
-      }
+  const cat=getCurrentCategory();
+  getNextCategoryJobId(cat).then(nextId=>{
+    if(!$('editJobId').value&&getCurrentCategory()===cat){
+      $('jobId').value=nextId;
     }
-    $('jobId').value=prefix+nextNum;
   });
 }
 function convertDateToDB(dateString){
@@ -1417,9 +1568,10 @@ function checkForDuplicates(){
     warningBox.classList.add('hidden');
   }
 }
-function saveJob(e){
+async function saveJob(e){
   e.preventDefault();
   let isEditMode=$('editJobId').value!=='';
+  let currentCat=getCurrentCategory();
   let targetJobId=isEditMode?$('editJobId').value:$('jobId').value;
   let finalResearcherMobile=meMobile;
 
@@ -1461,21 +1613,23 @@ function saveJob(e){
     }
   }
 
-  busy(true);
   let platformInput=$('platform').value.trim();
   let jobTitle=$('jobTitle').value;
   let department=$('department').value;
   let location=$('location').value;
   let education=$('education').value;
   let experience=$('experience').value;
-  let lastDateInput=$('lastDate').value;
+  let lastDateFormatted=getJobLastDateValue();
   let jobFee=$('jobFee').value.trim()!==''?$('jobFee').value.trim():'0';
   let challanFee=$('challanFee').value.trim()!==''?$('challanFee').value.trim():'0';
   let alertMsg=$('alertMessage').value;
-  let lastDateFormatted=convertDateToDB(lastDateInput);
   let jobStatus=isEditMode?($('editJobStatus').value||'Active'):'Active';
   const currentPostDate=formatDDMMYYYY(new Date());
-  const dbPath=getCategoryDBPath()+'/'+targetJobId;
+  const alsoAddToInternship=!isInternshipsCategory(currentCat)&&Boolean($('alsoAddToInternship')&&$('alsoAddToInternship').checked);
+
+  if(!isEditMode||currentCat==='Internships'){
+    targetJobId=await getNextCategoryJobId(currentCat);
+  }
 
   let jobData={
     Platform:platformInput,
@@ -1492,32 +1646,51 @@ function saveJob(e){
     PostDate:currentPostDate,
     Researcher:finalResearcherMobile
   };
-  if(getCurrentCategory()==='Banking'){
+  if(currentCat==='Banking'){
     const bankSelect=$('selectBankField');
     jobData.Bank=bankSelect.options[bankSelect.selectedIndex].text;
   }
-  db.ref(dbPath).set(jobData,error=>{
-    busy(false);
-    if(!error){
-      resetForm();
-      loadAdminJobs();
-      showLiveNotification('Job is Live Now');
-      if(isEditMode){
-        switchAdminSubTab('manage-jobs-tab',document.querySelectorAll('.admin-tab-btn')[1]);
-      }
+
+  busy(true);
+  try{
+    let posterUrl='';
+    if(selectedInternshipPosterBlob&&(currentCat==='Internships'||alsoAddToInternship)){
+      posterUrl=await uploadInternshipPosterToCloudinary(selectedInternshipPosterBlob);
     }
-  });
+    if(currentCat==='Internships'){
+      jobData.ImageURL=posterUrl||'';
+    }
+    await db.ref(getCategoryDBPath(currentCat)+'/'+targetJobId).set(jobData);
+
+    let internshipId='';
+    if(alsoAddToInternship){
+      internshipId=await getNextCategoryJobId('Internships');
+      const internshipData={...jobData,ImageURL:posterUrl||''};
+      delete internshipData.Bank;
+      await db.ref(getCategoryDBPath('Internships')+'/'+internshipId).set(internshipData);
+    }
+
+    resetForm();
+    loadAdminJobs();
+    showLiveNotification(alsoAddToInternship?`Job is Live Now (Internship ID: ${internshipId})`:'Job is Live Now');
+    if(isEditMode){
+      switchAdminSubTab('manage-jobs-tab',document.querySelectorAll('.admin-tab-btn')[1]);
+    }
+  }catch(err){
+    alert(err.message||'Failed to save job record.');
+  }finally{
+    busy(false);
+  }
 }
 function checkIfDateExpired(dbDateStr){
   if(!dbDateStr)return false;
-  const parts=dbDateStr.split('-');
-  if(parts.length===3){
-    const jobDate=new Date(parts[2],parts[1]-1,parts[0]);
-    const today=new Date();
-    today.setHours(0,0,0,0);
-    return jobDate<today;
-  }
-  return false;
+  const str=String(dbDateStr).trim();
+  if(!/^\d{2}-\d{2}-\d{4}$/.test(str))return false;
+  const parts=str.split('-');
+  const jobDate=new Date(parts[2],parts[1]-1,parts[0]);
+  const today=new Date();
+  today.setHours(0,0,0,0);
+  return jobDate<today;
 }
 function loadAdminJobs(){
   const tableBody=$('jobsTableBody');
@@ -1639,7 +1812,7 @@ function editAdminJob(encodedJobData){if(!canManageSchemeOrScholarship()){alert(
   $('location').value=job.Location||'';
   $('education').value=job.Education||'';
   $('experience').value=job.Experience||'';
-  $('lastDate').value=convertDateToInput(job.LastDate);
+  setJobLastDateUI(job.LastDate);
   $('jobFee').value=(job.ProcessingFee&&job.ProcessingFee!=='0')?job.ProcessingFee:'';
   $('challanFee').value=(job.ChallanFee&&job.ChallanFee!=='0')?job.ChallanFee:'';
   $('alertMessage').value=job.Alert||'';
@@ -1661,6 +1834,9 @@ function deleteAdminJob(jobId){if(!canManageSchemeOrScholarship()){alert('Only A
 }
 function resetForm(){
   $('jobForm').reset();
+  setJobLastDateUI('');
+  if($('alsoAddToInternship'))$('alsoAddToInternship').checked=false;
+  clearInternshipPoster();
   $('editJobId').value='';
   $('editJobStatus').value='';
   $('editJobResearcher').value='';
@@ -1727,13 +1903,13 @@ function getNextSchemeId(){
   });
 }
 
-function resizeImageToWebp500(file){
+function resizeImageToWebp400(file){
   return new Promise((resolve,reject)=>{
     const reader=new FileReader();
     reader.onload=event=>{
       const img=new Image();
       img.onload=()=>{
-        const targetWidth=500;
+        const targetWidth=400;
         const scale=targetWidth/img.width;
         const targetHeight=Math.max(1,Math.round(img.height*scale));
         const canvas=document.createElement('canvas');
@@ -1741,10 +1917,19 @@ function resizeImageToWebp500(file){
         canvas.height=targetHeight;
         const ctx=canvas.getContext('2d');
         ctx.drawImage(img,0,0,targetWidth,targetHeight);
-        canvas.toBlob(blob=>{
-          if(!blob){reject(new Error('Could not convert image to WebP format.'));return;}
-          resolve({blob,width:targetWidth,height:targetHeight});
-        },'image/webp',0.9);
+        const qualities=[0.82,0.72,0.62];
+        const tryEncode=(idx)=>{
+          const q=qualities[idx]??0.62;
+          canvas.toBlob(blob=>{
+            if(!blob){reject(new Error('Could not convert image to WebP format.'));return;}
+            if(blob.size>180*1024&&idx<qualities.length-1){
+              tryEncode(idx+1);
+              return;
+            }
+            resolve({blob,width:targetWidth,height:targetHeight});
+          },'image/webp',q);
+        };
+        tryEncode(0);
       };
       img.onerror=()=>reject(new Error('Invalid image file selected.'));
       img.src=event.target.result;
@@ -1763,7 +1948,7 @@ async function handleSchemeImageSelect(e){
     return;
   }
   try{
-    const {blob,width,height}=await resizeImageToWebp500(file);
+    const {blob,width,height}=await resizeImageToWebp400(file);
     selectedSchemeWebpBlob=blob;
     $('schemeImagePreview').src=URL.createObjectURL(blob);
     $('schemeImagePreview').classList.remove('hidden');
@@ -2061,7 +2246,7 @@ async function handleScholarshipImageSelect(e){
     return;
   }
   try{
-    const {blob,width,height}=await resizeImageToWebp500(file);
+    const {blob,width,height}=await resizeImageToWebp400(file);
     selectedScholarshipWebpBlob=blob;
     $('scholarshipImagePreview').src=URL.createObjectURL(blob);
     $('scholarshipImagePreview').classList.remove('hidden');
