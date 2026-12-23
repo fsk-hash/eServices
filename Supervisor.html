@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/png" href="favicon.png">
 <title>eServices (Smart Shop) | Supervision Panel</title>
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
@@ -330,14 +331,55 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
 
       <!-- 4. JOBS PANEL -->
       <section id="jobs" class="panel">
-        <div class="flex flex-wrap justify-between items-center gap-3 mb-5">
+        <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
           <div>
             <h2 class="text-xl sm:text-2xl font-extrabold">Jobs Directory & Expiry Control</h2>
             <p class="text-xs sm:text-sm text-slate-500 mt-1">Select a category to inspect jobs, edit details, or manage expired deadlines.</p>
           </div>
-          <div class="flex items-center gap-2 bg-white px-3 sm:px-4 py-2 rounded-xl border border-slate-200 shadow-sm w-full sm:w-auto">
-            <label class="text-xs font-bold text-slate-500 shrink-0">Category:</label>
-            <select id="jobCategorySelect" onchange="renderJobs()" class="text-sm font-bold text-blue-700 outline-none bg-transparent cursor-pointer w-full sm:w-auto"></select>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <button type="button" onclick="dismissedExpiredSession = false; checkExpiredJobsPopup(true);" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition cursor-pointer">
+              ⚠ Expired Alert (<span id="expiredJobsCountBadge">0</span>)
+            </button>
+            <div class="flex items-center gap-2 bg-white px-3 sm:px-4 py-2 rounded-xl border border-slate-200 shadow-sm flex-1 sm:flex-initial">
+              <label class="text-xs font-bold text-slate-500 shrink-0">Category:</label>
+              <select id="jobCategorySelect" onchange="onJobCategoryChange()" class="text-sm font-bold text-blue-700 outline-none bg-transparent cursor-pointer w-full sm:w-auto"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dynamic Filter Bar (Title, Department, Education, Researcher) -->
+        <div class="glass border border-white rounded-2xl p-3.5 sm:p-4 shadow-sm mb-5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 items-end">
+            <div>
+              <label for="filterJobTitle" class="block text-[11px] font-bold text-slate-600 mb-1">Title</label>
+              <select id="filterJobTitle" onchange="renderJobs()" class="w-full border border-slate-200 bg-white rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Titles</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterJobDepartment" class="block text-[11px] font-bold text-slate-600 mb-1">Department</label>
+              <select id="filterJobDepartment" onchange="renderJobs()" class="w-full border border-slate-200 bg-white rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Departments</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterJobEducation" class="block text-[11px] font-bold text-slate-600 mb-1">Education</label>
+              <select id="filterJobEducation" onchange="renderJobs()" class="w-full border border-slate-200 bg-white rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Educations</option>
+              </select>
+            </div>
+            <div>
+              <label for="filterJobResearcher" class="block text-[11px] font-bold text-slate-600 mb-1">Researcher</label>
+              <select id="filterJobResearcher" onchange="renderJobs()" class="w-full border border-slate-200 bg-white rounded-xl px-3 py-2 text-xs font-semibold outline-none focus:ring-2 focus:ring-blue-500">
+                <option value="">All Researchers</option>
+              </select>
+            </div>
+            <div class="flex items-center justify-between xl:justify-end gap-2">
+              <span id="jobsFilteredCount" class="text-[11px] font-bold text-slate-500">0 Jobs</span>
+              <button type="button" onclick="resetJobFilters()" class="px-3.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold transition cursor-pointer">
+                Reset
+              </button>
+            </div>
           </div>
         </div>
 
@@ -374,6 +416,24 @@ body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8f
       </section>
 
     </main>
+  </div>
+</div>
+
+<!-- Expired Jobs Alert Popup Modal -->
+<div id="expiredJobsModal" class="fixed inset-0 z-50 hidden bg-slate-950/75 backdrop-blur-sm items-center justify-center p-3 sm:p-4">
+  <div class="bg-white rounded-3xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col overflow-hidden">
+    <div class="px-4 sm:px-6 py-4 bg-rose-700 text-white flex justify-between items-center gap-2">
+      <div class="min-w-0">
+        <h3 class="font-bold text-sm sm:text-base">⚠ Expired Jobs Detected</h3>
+        <p id="expiredJobsSubtitle" class="text-[11px] sm:text-xs text-rose-100 truncate"></p>
+      </div>
+      <button type="button" onclick="closeExpiredJobsModal()" class="text-rose-100 hover:text-white text-xl font-bold px-2 shrink-0">&times;</button>
+    </div>
+    <div id="expiredJobsList" class="p-4 sm:p-6 overflow-y-auto space-y-3 flex-1"></div>
+    <div class="px-4 sm:px-6 py-3.5 bg-slate-50 border-t flex flex-wrap justify-end gap-2">
+      <button type="button" onclick="dismissExpiredPopupSession()" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-600 hover:bg-slate-100">Hide for Session</button>
+      <button type="button" onclick="closeExpiredJobsModal()" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">Close</button>
+    </div>
   </div>
 </div>
 
@@ -515,6 +575,7 @@ let editingOrderPath = null;
 let uploadingUserMobile = null;
 let verifiedOrderCustomer = null;
 let toastTimer = null;
+let dismissedExpiredSession = false;
 
 const $ = id => document.getElementById(id);
 
@@ -817,6 +878,7 @@ $('loginForm').addEventListener('submit', async e => {
 $('logout').addEventListener('click', async () => {
   busy(true, 'Signing Out...');
   try {
+    stopLiveOrdersListener();
     await auth.signOut();
     me = null; meMobile = ''; isAdmin = false;
     closeSidebar();
@@ -851,6 +913,7 @@ async function refreshAll() {
 
     extractMaxUserFields();
     populateJobCategories();
+    populateJobFilterOptions();
     populateComposingFormats();
     populateOnlineJobTitles();
     updateDashboardStats();
@@ -861,6 +924,7 @@ async function refreshAll() {
     renderPasswordRecovery();
     if ($('poCustomerMobile').value.trim()) lookupOrderCustomer();
     if (isAdmin) renderAdminExistingOrders();
+    startLiveOrdersListener();
   } catch (err) {
     alert('Error loading data: ' + err.message);
   } finally {
@@ -1172,6 +1236,7 @@ function getAllJobsFlat() {
         jobId,
         title: String(j.Title || '').trim(),
         department: String(j.Department || 'Not Mentioned').trim(),
+        education: String(j.Education || '').trim(),
         lastDate: String(j.LastDate || '').trim(),
         processingFee: String(j.ProcessingFee ?? '0').trim(),
         researcher: String(j.Researcher || '').trim()
@@ -1906,13 +1971,77 @@ async function updateOrderStatus(dbPath, uid) {
   }
 }
 
-// 5. JOBS RENDER & MODAL
+// 5. JOBS RENDER, DYNAMIC FILTERS, EXPIRY POPUP & MODAL
 function populateJobCategories() {
   const cats = Object.keys(dbJobs || {});
   const sel = $('jobCategorySelect');
   const prev = sel.value;
-  sel.innerHTML = cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
-  if (prev && cats.includes(prev)) sel.value = prev;
+  sel.innerHTML =
+    `<option value="ALL">All</option>` +
+    cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if (prev && (prev === 'ALL' || cats.includes(prev))) sel.value = prev;
+  else sel.value = 'ALL';
+}
+
+function getJobsPoolForFilters() {
+  const cat = $('jobCategorySelect')?.value;
+  if (!cat || cat === 'ALL') {
+    return Object.values(dbJobs || {}).flatMap(m => (m && typeof m === 'object') ? Object.values(m) : []);
+  }
+  const catJobs = (dbJobs[cat] && typeof dbJobs[cat] === 'object') ? Object.values(dbJobs[cat]) : [];
+  return catJobs;
+}
+
+function fillSelectWithOptions(selectEl, values, defaultLabel) {
+  if (!selectEl) return;
+  const prev = selectEl.value;
+  const unique = [...new Set(values.map(v => cleanDbString(v)).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b));
+  selectEl.innerHTML =
+    `<option value="">${esc(defaultLabel)}</option>` +
+    unique.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+  if (prev && unique.includes(prev)) selectEl.value = prev;
+}
+
+function getResearcherLabel(rawVal) {
+  const cleanVal = cleanDbString(rawVal);
+  if (!cleanVal) return '';
+  const found = findUserRecordByMobileKey(cleanVal);
+  const uName = cleanDbString(found?.data?.UserName || found?.data?.Name || '');
+  return uName ? `${cleanVal} - ${uName}` : cleanVal;
+}
+
+function populateJobFilterOptions() {
+  const pool = getJobsPoolForFilters();
+  fillSelectWithOptions($('filterJobTitle'), pool.map(j => j?.Title), 'All Titles');
+  fillSelectWithOptions($('filterJobDepartment'), pool.map(j => j?.Department), 'All Departments');
+  fillSelectWithOptions($('filterJobEducation'), pool.map(j => j?.Education), 'All Educations');
+
+  const resSel = $('filterJobResearcher');
+  if (resSel) {
+    const prev = resSel.value;
+    const uniqueRes = [...new Set(pool.map(j => cleanDbString(j?.Researcher)).filter(Boolean))]
+      .sort((a, b) => getResearcherLabel(a).localeCompare(getResearcherLabel(b)));
+    resSel.innerHTML =
+      `<option value="">All Researchers</option>` +
+      uniqueRes.map(r => `<option value="${esc(r)}">${esc(getResearcherLabel(r))}</option>`).join('');
+    if (prev && uniqueRes.includes(prev)) resSel.value = prev;
+  }
+}
+
+function resetJobFilters() {
+  if ($('filterJobTitle')) $('filterJobTitle').value = '';
+  if ($('filterJobDepartment')) $('filterJobDepartment').value = '';
+  if ($('filterJobEducation')) $('filterJobEducation').value = '';
+  if ($('filterJobResearcher')) $('filterJobResearcher').value = '';
+  renderJobs();
+}
+
+function onJobCategoryChange() {
+  resetJobFilters();
+  populateJobFilterOptions();
+  renderJobs();
+  checkExpiredJobsPopup(false);
 }
 
 function parseDMY(str) {
@@ -1927,26 +2056,171 @@ function isJobExpired(lastDateStr) {
   return dt ? dt.getTime() < Date.now() : false;
 }
 
-function renderJobs() {
-  const cat = $('jobCategorySelect').value;
+function getExpiredJobsInCategory(cat) {
+  if (!cat || cat === 'ALL') {
+    const out = [];
+    Object.entries(dbJobs || {}).forEach(([c, jobsMap]) => {
+      if (!jobsMap || typeof jobsMap !== 'object') return;
+      Object.entries(jobsMap).forEach(([jobId, j]) => {
+        if (j && typeof j === 'object' && isJobExpired(j.LastDate)) {
+          out.push({ cat: c, jobId, job: j });
+        }
+      });
+    });
+    return out;
+  }
   const entries = Object.entries(dbJobs[cat] || {});
-  if (!entries.length) {
-    $('jobsList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No jobs found in this category.</div>';
+  return entries
+    .filter(([, j]) => j && typeof j === 'object' && isJobExpired(j.LastDate))
+    .map(([jobId, j]) => ({ cat, jobId, job: j }));
+}
+
+function updateExpiredJobsBadge() {
+  const cat = $('jobCategorySelect')?.value;
+  const count = getExpiredJobsInCategory(cat).length;
+  if ($('expiredJobsCountBadge')) $('expiredJobsCountBadge').textContent = String(count);
+}
+
+function checkExpiredJobsPopup(forceOpen = false) {
+  updateExpiredJobsBadge();
+  const cat = $('jobCategorySelect')?.value;
+  if (!cat) return;
+
+  const expired = getExpiredJobsInCategory(cat);
+  if (!expired.length) {
+    closeExpiredJobsModal();
     return;
   }
 
-  $('jobsList').innerHTML = entries.map(([jobId, j]) => {
+  if (dismissedExpiredSession && !forceOpen) return;
+
+  $('expiredJobsSubtitle').textContent = `${expired.length} expired job(s) in category "${cat}"`;
+  $('expiredJobsList').innerHTML = expired.map(({ cat: c, jobId, job }) => {
+    const isoVal = dmyToIso(job.LastDate);
+    const inputId = `exp_date_${c}_${jobId}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+    return `
+      <div class="border border-rose-200 bg-rose-50/60 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="min-w-0">
+          <div class="text-[11px] font-mono text-rose-700 font-bold">${esc(c)} · ${esc(jobId)}</div>
+          <div class="font-bold text-sm text-slate-900 truncate">${esc(job.Title || 'Untitled Job')}</div>
+          <div class="text-xs text-slate-500">Department: ${esc(job.Department || '—')} · Researcher: ${esc(job.Researcher || '—')}</div>
+          <div class="text-xs text-rose-700 font-semibold mt-0.5">Last Date: ${esc(job.LastDate || '—')}</div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <input id="${inputId}" type="date" value="${esc(isoVal)}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold bg-white outline-none focus:ring-2 focus:ring-blue-500">
+          <button type="button" onclick="updateExpiredJobFromPopup('${esc(c)}', '${esc(jobId)}', '${inputId}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition cursor-pointer">Update Date</button>
+          <button type="button" onclick="deleteExpiredJobFromPopup('${esc(c)}', '${esc(jobId)}')" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer">Delete</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  $('expiredJobsModal').classList.remove('hidden');
+  $('expiredJobsModal').classList.add('flex');
+}
+
+function closeExpiredJobsModal() {
+  $('expiredJobsModal')?.classList.add('hidden');
+  $('expiredJobsModal')?.classList.remove('flex');
+}
+
+function dismissExpiredPopupSession() {
+  dismissedExpiredSession = true;
+  closeExpiredJobsModal();
+}
+
+async function updateExpiredJobFromPopup(cat, jobId, inputId) {
+  const newDate = isoToDmy($(inputId)?.value?.trim() || '');
+  if (!/^\d{2}-\d{2}-\d{4}$/.test(newDate)) {
+    alert('براہ کرم درست تاریخ منتخب کریں۔');
+    return;
+  }
+  busy(true, 'Updating Job Last Date...');
+  try {
+    await db.ref(`Jobs/${cat}/${jobId}/LastDate`).set(newDate);
+    dbJobs[cat][jobId].LastDate = newDate;
+    renderJobs();
+    checkExpiredJobsPopup(false);
+    showToast('Job LastDate updated!');
+  } catch (err) {
+    alert('Error: ' + err.message);
+  } finally {
+    busy(false);
+  }
+}
+
+async function deleteExpiredJobFromPopup(cat, jobId) {
+  if (!confirm(`کیا آپ واقعی "${jobId}" کو ڈلیٹ کرنا چاہتے ہیں؟`)) return;
+  busy(true, 'Deleting Expired Job...');
+  try {
+    await db.ref(`Jobs/${cat}/${jobId}`).remove();
+    delete dbJobs[cat][jobId];
+    populateOnlineJobTitles();
+    populateJobFilterOptions();
+    renderJobs();
+    checkExpiredJobsPopup(false);
+    showToast('Expired job deleted!');
+  } catch (err) {
+    alert('Error deleting job: ' + err.message);
+  } finally {
+    busy(false);
+  }
+}
+
+function renderJobs() {
+  const cat = $('jobCategorySelect').value;
+  populateJobFilterOptions();
+  updateExpiredJobsBadge();
+
+  const fTitle = ($('filterJobTitle')?.value || '').trim();
+  const fDept = ($('filterJobDepartment')?.value || '').trim();
+  const fEdu = ($('filterJobEducation')?.value || '').trim();
+  const fRes = ($('filterJobResearcher')?.value || '').trim();
+
+  const flatEntries = [];
+  if (!cat || cat === 'ALL') {
+    Object.entries(dbJobs || {}).forEach(([c, jobsMap]) => {
+      if (!jobsMap || typeof jobsMap !== 'object') return;
+      Object.entries(jobsMap).forEach(([jobId, j]) => {
+        if (j && typeof j === 'object') flatEntries.push([c, jobId, j]);
+      });
+    });
+  } else {
+    Object.entries(dbJobs[cat] || {}).forEach(([jobId, j]) => {
+      if (j && typeof j === 'object') flatEntries.push([cat, jobId, j]);
+    });
+  }
+
+  const entries = flatEntries.filter(([, , j]) => {
+    if (fTitle && cleanDbString(j.Title) !== fTitle) return false;
+    if (fDept && cleanDbString(j.Department) !== fDept) return false;
+    if (fEdu && cleanDbString(j.Education) !== fEdu) return false;
+    if (fRes && cleanDbString(j.Researcher) !== fRes) return false;
+    return true;
+  });
+
+  if ($('jobsFilteredCount')) $('jobsFilteredCount').textContent = `${entries.length} Jobs`;
+
+  if (!entries.length) {
+    $('jobsList').innerHTML = '<div class="col-span-full glass rounded-2xl p-8 text-center text-sm text-slate-500">No jobs match the selected filters.</div>';
+    return;
+  }
+
+  $('jobsList').innerHTML = entries.map(([jobCat, jobId, j]) => {
     const expired = isJobExpired(j.LastDate);
     const isoLastDate = dmyToIso(j.LastDate);
+    const deptVal = cleanDbString(j.Department) || '—';
+    const researcherVal = cleanDbString(j.Researcher) || '—';
 
     return `
       <div class="glass border ${expired ? 'border-rose-400 bg-rose-50/40' : 'border-white'} rounded-2xl p-4 sm:p-5 shadow-sm flex flex-col justify-between">
         <div>
           <div class="flex justify-between items-start gap-2">
             <div class="min-w-0">
-              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-700">${esc(cat)} · ${esc(jobId)}</span>
+              <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-slate-200 text-slate-700">${esc(jobCat)} · ${esc(jobId)}</span>
               <h3 class="font-bold text-sm sm:text-base text-slate-900 mt-1 break-words">${esc(j.Title || 'Untitled Job')}</h3>
-              <p class="text-xs text-slate-500 font-medium break-words">${esc(j.Department || '—')}</p>
+              <p class="text-xs text-slate-600 font-medium break-words">${esc(deptVal)}</p>
+              <p class="text-xs text-indigo-700 font-semibold mt-0.5 break-words">Researcher: ${esc(getResearcherLabel(researcherVal))}</p>
             </div>
             ${expired
               ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-rose-600 text-white shrink-0">⚠ EXPIRED</span>'
@@ -1960,10 +2234,10 @@ function renderJobs() {
           </div>
         </div>
         <div class="mt-4 pt-3 border-t border-slate-200/70 flex flex-wrap items-center gap-2">
-          <input id="jdate_${esc(jobId)}" type="date" value="${esc(isoLastDate)}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold flex-1 sm:flex-initial sm:w-36 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-          <button onclick="updateJobDate('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Update Date</button>
-          <button onclick="openJobModal('${esc(cat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">✎ Edit</button>
-          <button onclick="deleteJob('${esc(cat)}', '${esc(jobId)}')" class="w-full sm:w-auto sm:ml-auto px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">🗑 Delete</button>
+          <input id="jdate_${esc(jobCat)}_${esc(jobId)}" type="date" value="${esc(isoLastDate)}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-semibold flex-1 sm:flex-initial sm:w-36 outline-none focus:ring-2 focus:ring-blue-500 bg-white">
+          <button onclick="updateJobDate('${esc(jobCat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition">Update Date</button>
+          <button onclick="openJobModal('${esc(jobCat)}', '${esc(jobId)}')" class="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition">✎ Edit</button>
+          <button onclick="deleteJob('${esc(jobCat)}', '${esc(jobId)}')" class="w-full sm:w-auto sm:ml-auto px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition">🗑 Delete</button>
         </div>
       </div>
     `;
@@ -2009,7 +2283,9 @@ async function saveJobChanges() {
     await db.ref(`Jobs/${cat}/${jobId}`).update(updates);
     dbJobs[cat][jobId] = { ...dbJobs[cat][jobId], ...updates };
     populateOnlineJobTitles();
+    populateJobFilterOptions();
     renderJobs();
+    checkExpiredJobsPopup(false);
     closeJobModal();
     alert('Job updated successfully!');
   } catch (err) {
@@ -2020,13 +2296,15 @@ async function saveJobChanges() {
 }
 
 async function updateJobDate(cat, jobId) {
-  const newDate = isoToDmy($('jdate_' + jobId).value.trim());
+  const inp = $(`jdate_${cat}_${jobId}`) || $('jdate_' + jobId);
+  const newDate = isoToDmy((inp?.value || '').trim());
   if (!/^\d{2}-\d{2}-\d{4}$/.test(newDate)) { alert('براہ کرم درست تاریخ منتخب کریں۔'); return; }
   busy(true, 'Updating Job Last Date...');
   try {
     await db.ref(`Jobs/${cat}/${jobId}/LastDate`).set(newDate);
     dbJobs[cat][jobId].LastDate = newDate;
     renderJobs();
+    checkExpiredJobsPopup(false);
     alert('Job Last Date updated successfully!');
   } catch (err) {
     alert('Error: ' + err.message);
@@ -2042,7 +2320,9 @@ async function deleteJob(cat, jobId) {
     await db.ref(`Jobs/${cat}/${jobId}`).remove();
     delete dbJobs[cat][jobId];
     populateOnlineJobTitles();
+    populateJobFilterOptions();
     renderJobs();
+    checkExpiredJobsPopup(false);
     alert('Job deleted successfully.');
   } catch (err) {
     alert('Error deleting job: ' + err.message);
@@ -2140,12 +2420,115 @@ async function updatePasswordSentStatusByIndex(idx, uid) {
   }
 }
 
+// LIVE ORDERS LISTENER + NOTIFICATION SOUND
+let ordersLiveRef = null;
+let ordersLiveInitialized = false;
+let knownOrderKeys = new Set();
+const notificationAudio = new Audio('notification.wav');
+notificationAudio.preload = 'auto';
+
+function collectOrderKeysFromData(ordersObj) {
+  const keys = new Set();
+  if (!ordersObj || typeof ordersObj !== 'object') return keys;
+  Object.entries(ordersObj).forEach(([topKey, topVal]) => {
+    if (!topVal || typeof topVal !== 'object') return;
+    if (topKey === 'AppliedJobs') {
+      Object.entries(topVal).forEach(([uMob, arrVal]) => {
+        let parsed = arrVal;
+        if (typeof arrVal === 'string') {
+          try { parsed = JSON.parse(arrVal); } catch { parsed = []; }
+        }
+        if (Array.isArray(parsed)) {
+          parsed.forEach((item, idx) => {
+            const oid = (item && typeof item === 'object' && (item.OrderID || item.id)) || idx;
+            keys.add(`AppliedJobs/${uMob}/${oid}`);
+          });
+        }
+      });
+      return;
+    }
+    Object.entries(topVal).forEach(([secondKey, secondVal]) => {
+      if (!secondVal || typeof secondVal !== 'object') return;
+      if (secondVal.JobType || secondVal.Status || secondVal.OrderDate) {
+        keys.add(`${topKey}/${secondKey}`);
+      } else {
+        Object.keys(secondVal).forEach(orderId => keys.add(`${topKey}/${secondKey}/${orderId}`));
+      }
+    });
+  });
+  return keys;
+}
+
+function playNotificationSound() {
+  try {
+    notificationAudio.currentTime = 0;
+    const p = notificationAudio.play();
+    if (p && typeof p.catch === 'function') {
+      p.catch(() => {
+        showToast('🔔 نیا آرڈر موصول ہوا ہے (آواز کے لیے پیج پر کلک کریں)');
+      });
+    }
+  } catch {}
+}
+
+function startLiveOrdersListener() {
+  if (ordersLiveRef) return;
+  ordersLiveRef = db.ref('Orders');
+  ordersLiveInitialized = false;
+  knownOrderKeys = collectOrderKeysFromData(dbOrders);
+
+  ordersLiveRef.on('value', snap => {
+    const latestOrders = snap.val() || {};
+    const latestKeys = collectOrderKeysFromData(latestOrders);
+
+    if (!ordersLiveInitialized) {
+      ordersLiveInitialized = true;
+      knownOrderKeys = latestKeys;
+      dbOrders = latestOrders;
+      updateDashboardStats();
+      renderOrders();
+      if (isAdmin) renderAdminExistingOrders();
+      return;
+    }
+
+    let hasNewOrder = false;
+    latestKeys.forEach(k => {
+      if (!knownOrderKeys.has(k)) hasNewOrder = true;
+    });
+
+    dbOrders = latestOrders;
+    knownOrderKeys = latestKeys;
+    updateDashboardStats();
+    renderOrders();
+    if (isAdmin) renderAdminExistingOrders();
+
+    if (hasNewOrder) {
+      playNotificationSound();
+      showToast('🔔 نیا آرڈر موصول ہو گیا!');
+    }
+  });
+}
+
+function stopLiveOrdersListener() {
+  if (ordersLiveRef) {
+    ordersLiveRef.off();
+    ordersLiveRef = null;
+  }
+  ordersLiveInitialized = false;
+  knownOrderKeys = new Set();
+}
+
 // TAB SWITCHING
 function switchTab(id) {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === id));
   $(id).classList.add('active');
   if (id === 'place_order') applyRolePlaceOrderUI();
+  if (id === 'jobs') {
+    populateJobFilterOptions();
+    renderJobs();
+    checkExpiredJobsPopup(false);
+  }
   closeSidebar();
 }
 document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
