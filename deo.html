@@ -919,21 +919,21 @@ function getJobCategoryFromId(jobId){
   return '';
 }
 
-async function loadJobSourceRecords(orderList=[]){
+async function loadJobPlatformRecords(orderList=[]){
   const categories=[...new Set(orderList.map(o=>getJobCategoryFromId(o.JobID)).filter(Boolean))];
-  jobSourceRecords={};
+  jobPlatformRecords={};
   if(!categories.length)return;
   const snapshots=await Promise.all(categories.map(category=>db.ref('Jobs/'+category).once('value')));
   snapshots.forEach(snapshot=>{
     const data=snapshot.val()||{};
     Object.entries(data).forEach(([jobId,job])=>{
-      if(job&&typeof job==='object')jobSourceRecords[jobId]=job.Source;
+      if(job&&typeof job==='object')jobPlatformRecords[jobId]=job.Platform;
     });
   });
 }
 
-function getOrderSource(o){
-  const value=jobSourceRecords[String(o?.JobID||'').trim()];
+function getOrderPlatform(o){
+  const value=jobPlatformRecords[String(o?.JobID||'').trim()];
   return String(value??'').trim();
 }
 
@@ -951,7 +951,7 @@ async function refreshData(){
     workerRecord=w.val()||{};
     paymentShares=ps.val()||{};
     const sourceOrders=[...allActiveOrders(),...flattenNode(completedOrders,'Completed')];
-    await loadJobSourceRecords(sourceOrders);
+    await loadJobPlatformRecords(sourceOrders);
     renderAll();
   }finally{
     busy(false);
@@ -1029,15 +1029,15 @@ function card(o,actions='',options={}){
   const workerAmount=getJobApplicationChargesAmount(o);
   const formattedAmount=Number.isInteger(workerAmount)?String(workerAmount):workerAmount.toFixed(2);
   const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Job Application Charges: Rs. ${esc(formattedAmount)}</div>`:'';
-  const sourceValue=getOrderSource(o);
-  const sourceHtml=options.showSource?`<div class="text-[10px] mt-1 ${sourceValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Source:</span> ${esc(sourceValue||'Check from Jobs Update Panel')}</div>`:'';
+  const platformValue=getOrderPlatform(o);
+  const platformHtml=options.showSource?`<div class="text-[10px] mt-1 ${platformValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Platform:</span> ${esc(platformValue||'Check from Jobs Update Panel')}</div>`:'';
   const hasPriorityTag=priority!=='';
   return `<article class="glass border border-white rounded-xl p-2.5 shadow-sm">
     <div class="flex justify-between items-start gap-2">
       <div class="min-w-0">
         <span class="text-[10px] font-bold uppercase tracking-wide text-blue-600">${esc(o.JobType||'Order')}</span>
         <h3 class="text-xs font-bold truncate">${esc(o.Description||o.Title||'Order')}</h3>
-        ${sourceHtml}
+        ${platformHtml}
         <p class="text-[11px] text-slate-500 truncate">#${esc(o.id)} · ${esc(customerLabel)}</p>
         ${workerShareHtml}
       </div>
