@@ -16,7 +16,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 *{box-sizing:border-box}body{font-family:Inter,sans-serif;background:linear-gradient(135deg,#eff6ff,#f8fafc,#eef2ff);height:100vh;overflow:hidden}
 .glass{background:rgba(255,255,255,.92);backdrop-filter:blur(12px)}.tab{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:11px;color:#64748b;font-size:13px;font-weight:600;text-align:left}.tab.active{background:#1e293b;color:white;box-shadow:0 6px 18px #0f172a22}.panel{display:none}.panel.active{display:block}
-.admin-tab-content,.scheme-tab-content,.scholarship-tab-content{display:none}.admin-tab-content.active,.scheme-tab-content.active,.scholarship-tab-content.active{display:flex;flex-direction:column;flex-grow:1}
+.admin-tab-content,.scheme-tab-content,.docver-tab-content,.scholarship-tab-content,.admission-tab-content{display:none}.admin-tab-content.active,.scheme-tab-content.active,.docver-tab-content.active,.scholarship-tab-content.active,.admission-tab-content.active{display:flex;flex-direction:column;flex-grow:1}
 #busy{position:fixed;inset:0;z-index:100;background:#0f172ad9;backdrop-filter:blur(8px);display:none;align-items:center;justify-content:center;color:white;text-align:center}
 .orbit{width:76px;height:76px;border:4px solid #334155;border-top-color:#60a5fa;border-right-color:#34d399;border-radius:50%;animation:spin 1s linear infinite;margin:auto}.orbit:after{content:"";display:block;width:35px;height:35px;border:3px solid #475569;border-bottom-color:#c084fc;border-radius:50%;margin:16px;animation:spin 1.4s linear infinite reverse}
 @keyframes spin{to{transform:rotate(360deg)}}.shine{height:3px;background:linear-gradient(90deg,transparent,#60a5fa,#34d399,#c084fc,transparent);background-size:200% 100%;animation:shine 1.5s linear infinite}@keyframes shine{to{background-position:200% 0}}
@@ -74,8 +74,10 @@
 <div class="text-[10px] uppercase tracking-widest text-slate-400 font-bold px-3 mb-2">Workspace</div>
 <button class="tab active" data-tab="dashboard">▦ <span>Dashboard</span></button>
 <button class="tab" data-tab="jobs-admin">⚙ <span>Jobs Update Panels</span></button>
-<button class="tab" data-tab="public-schemes">🏛 <span>Public Schemes</span></button>
-<button class="tab" data-tab="scholarships">🎓 <span>Scholarships</span></button>
+<button class="tab admin-only-tab hidden" data-tab="public-schemes">🏛 <span>Public Schemes</span></button>
+<button class="tab admin-only-tab hidden" data-tab="doc-verification">📄 <span>Doc Verification</span></button>
+<button class="tab admin-only-tab hidden" data-tab="scholarships">🎓 <span>Scholarships</span></button>
+<button class="tab admin-only-tab hidden" data-tab="admissions">🏫 <span>Admissions</span></button>
 <button class="tab" data-tab="available">◉ <span>Available Orders</span></button>
 <button class="tab" data-tab="working">◷ <span>Working On</span></button>
 <button class="tab" data-tab="completed">✓ <span>Completed Jobs</span></button>
@@ -95,7 +97,7 @@
 </section>
 
 <section id="available" class="panel">
- <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Available Orders</h2><p class="text-xs text-slate-500">Pick an order to start working on</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Available Orders</h2><p class="text-xs text-slate-500">Orders with Status = Sent to DEO (Urgent first, then oldest first)</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
  <div id="availableList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
 </section>
 
@@ -382,19 +384,19 @@
     <div class="p-2.5">
       <!-- Add / Edit Scheme Sub-Tab -->
       <div id="add-scheme-tab" class="scheme-tab-content active justify-center">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-4xl mx-auto p-3.5 w-full">
-          <form id="schemeForm" onsubmit="publishScheme(event)" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-6xl mx-auto p-2.5 w-full">
+          <form id="schemeForm" onsubmit="publishScheme(event)" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs">
             <input type="hidden" id="editSchemeNodeId">
             <input type="hidden" id="existingSchemeImageUrl">
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Scheme Node / SchemeID (Auto):</label>
-              <input type="text" id="schemeIdDisplay" readonly class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
+              <input type="text" id="schemeIdDisplay" readonly class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
             </div>
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Status (سٹیٹس):</label>
-              <select id="schemeStatus" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
+              <select id="schemeStatus" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
                 <option value="Active">Active (ایکٹیو)</option>
                 <option value="Inactive">Inactive (ان ایکٹیو)</option>
               </select>
@@ -402,71 +404,71 @@
 
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Title:</label>
-              <input type="text" id="schemeTitle" required placeholder="Enter scheme title..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              <input type="text" id="schemeTitle" required placeholder="Enter scheme title..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
             </div>
 
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Eligibility (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
-              <input type="text" id="schemeEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="schemeEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Documents (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
-              <input type="text" id="schemeDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="schemeDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
-            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <label class="block font-bold text-slate-700 text-[11px]">LastDate (Last Date to Apply):</label>
-                <div class="flex items-center gap-4 text-[11px] font-semibold">
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <div class="flex items-center gap-3 text-[10px] font-semibold">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
                     <input type="radio" name="schemeDateMode" id="schemeDateModePicker" value="picker" checked onchange="toggleSchemeDateMode()">
                     <span>Date Picker</span>
                   </label>
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
                     <input type="radio" name="schemeDateMode" id="schemeDateModeOther" value="other" onchange="toggleSchemeDateMode()">
                     <span>Other</span>
                   </label>
                 </div>
               </div>
               <div id="schemeDatePickerWrapper">
-                <input type="date" id="schemeLastDatePicker" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+                <input type="date" id="schemeLastDatePicker" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
               </div>
               <div id="schemeDateOtherWrapper" class="hidden">
-                <input type="text" id="schemeLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+                <input type="text" id="schemeLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
               </div>
             </div>
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ChallanFee (Digits Only):</label>
-              <input type="text" id="schemeChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateSchemeTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="schemeChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateSchemeTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ProcessingFee (Digits Only):</label>
-              <input type="text" id="schemeProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateSchemeTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="schemeProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateSchemeTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
-            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
-                <input type="file" id="schemeImageInput" accept="image/*" onchange="handleSchemeImageSelect(event)" class="text-xs bg-white border border-slate-300 rounded-lg p-1 w-full sm:w-auto">
+                <label class="block font-bold text-slate-700 text-[11px] mb-0.5">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
+                <input type="file" id="schemeImageInput" accept="image/*" onchange="handleSchemeImageSelect(event)" class="text-[11px] bg-white border border-slate-300 rounded-lg p-0.5 w-full sm:w-auto">
               </div>
-              <div class="flex items-center gap-2.5">
-                <img id="schemeImagePreview" src="" alt="Scheme Preview" class="hidden w-14 h-14 object-cover rounded-lg border border-slate-300 bg-white">
+              <div class="flex items-center gap-2">
+                <img id="schemeImagePreview" src="" alt="Scheme Preview" class="hidden w-10 h-10 object-cover rounded-lg border border-slate-300 bg-white">
                 <span id="schemeImageInfo" class="text-[11px] text-slate-500 font-medium">No image selected</span>
               </div>
             </div>
 
-            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
               <div class="text-[11px] text-slate-600 font-semibold">
                 TotalAmount: <span id="schemeTotalAmountPreview" class="font-mono text-emerald-700 font-extrabold">0</span>
                 <span class="mx-2 text-slate-300">|</span>
                 Researcher: <span id="schemeResearcherPreview" class="font-mono text-blue-700 font-bold">—</span>
               </div>
               <div class="flex gap-2">
-                <button type="button" id="cancelSchemeEditBtn" onclick="resetSchemeForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded-lg transition text-xs">Cancel</button>
-                <button type="submit" id="publishSchemeBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-5 rounded-lg shadow-sm transition text-xs">Publish Scheme</button>
+                <button type="button" id="cancelSchemeEditBtn" onclick="resetSchemeForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg transition text-xs">Cancel</button>
+                <button type="submit" id="publishSchemeBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-5 rounded-lg shadow-sm transition text-xs">Publish Scheme</button>
               </div>
             </div>
           </form>
@@ -514,6 +516,161 @@
   </div>
 </section>
 
+<!-- Doc Verification Section -->
+<section id="doc-verification" class="panel">
+  <div class="glass rounded-xl border border-white shadow-sm overflow-hidden flex flex-col">
+    <div class="bg-slate-900 text-white px-3 py-2 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="bg-indigo-600 px-2 py-0.5 rounded font-bold text-[11px]">Schemes/DocVerification</span>
+        <h2 class="text-xs font-bold">Doc Verification Panel</h2>
+      </div>
+      <span class="inline-flex items-center gap-1 bg-emerald-950 text-emerald-400 text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-800">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Live Mode
+      </span>
+    </div>
+
+    <nav class="bg-white border-b border-slate-200 w-full flex shrink-0">
+      <button type="button" onclick="switchDocVerSubTab('add-docver-tab', this)" class="docver-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition-all hover:bg-slate-50">
+        Add New Doc
+      </button>
+      <button type="button" onclick="switchDocVerSubTab('manage-docver-tab', this)" class="docver-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50">
+        Manage Existing Doc Verification
+      </button>
+    </nav>
+
+    <div class="p-2.5">
+      <div id="add-docver-tab" class="docver-tab-content active justify-center">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-6xl mx-auto p-2.5 w-full">
+          <form id="docVerForm" onsubmit="publishDocVer(event)" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs">
+            <input type="hidden" id="docVerEditNodeId">
+            <input type="hidden" id="docVerExistingImageUrl">
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Doc Node / SchemeID (Auto):</label>
+              <input type="text" id="docVerIdDisplay" readonly class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Status (سٹیٹس):</label>
+              <select id="docVerStatus" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
+                <option value="Active">Active (ایکٹیو)</option>
+                <option value="Inactive">Inactive (ان ایکٹیو)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Title:</label>
+              <input type="text" id="docVerTitle" required placeholder="Enter doc verification title..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Eligibility (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
+              <input type="text" id="docVerEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Documents (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
+              <input type="text" id="docVerDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <label class="block font-bold text-slate-700 text-[11px]">LastDate (Last Date to Apply):</label>
+                <div class="flex items-center gap-3 text-[10px] font-semibold">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="docVerDateMode" id="docVerDateModePicker" value="picker" checked onchange="toggleDocVerDateMode()">
+                    <span>Date Picker</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="docVerDateMode" id="docVerDateModeOther" value="other" onchange="toggleDocVerDateMode()">
+                    <span>Other</span>
+                  </label>
+                </div>
+              </div>
+              <div id="docVerDatePickerWrapper">
+                <input type="date" id="docVerLastDatePicker" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+              <div id="docVerDateOtherWrapper" class="hidden">
+                <input type="text" id="docVerLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ChallanFee (Digits Only):</label>
+              <input type="text" id="docVerChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateDocVerTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ProcessingFee (Digits Only):</label>
+              <input type="text" id="docVerProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateDocVerTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 text-[11px] mb-0.5">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
+                <input type="file" id="docVerImageInput" accept="image/*" onchange="handleDocVerImageSelect(event)" class="text-[11px] bg-white border border-slate-300 rounded-lg p-0.5 w-full sm:w-auto">
+              </div>
+              <div class="flex items-center gap-2">
+                <img id="docVerImagePreview" src="" alt="Doc Verification Preview" class="hidden w-10 h-10 object-cover rounded-lg border border-slate-300 bg-white">
+                <span id="docVerImageInfo" class="text-[11px] text-slate-500 font-medium">No image selected</span>
+              </div>
+            </div>
+
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div class="text-[11px] text-slate-600 font-semibold">
+                TotalAmount: <span id="docVerTotalAmountPreview" class="font-mono text-emerald-700 font-extrabold">0</span>
+                <span class="mx-2 text-slate-300">|</span>
+                Researcher: <span id="docVerResearcherPreview" class="font-mono text-blue-700 font-bold">—</span>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="cancelDocVerEditBtn" onclick="resetDocVerForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg transition text-xs">Cancel</button>
+                <button type="submit" id="publishDocVerBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-5 rounded-lg shadow-sm transition text-xs">Publish Doc Verification</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="manage-docver-tab" class="docver-tab-content">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm w-full flex flex-col overflow-hidden">
+          <div class="px-3 py-1.5 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+            <p class="text-xs text-slate-500 font-medium">Live Doc Verification Overview (`Schemes/DocVerification`)</p>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 bg-slate-200 text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded border border-slate-300 shadow-sm">
+                Total Active: <span id="totalActiveDocVerCount" class="text-blue-600 font-mono ml-1">0</span>
+              </span>
+              <button type="button" onclick="loadDocVer()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-0.5 px-2.5 border border-slate-300 rounded shadow-sm transition">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <div class="overflow-auto w-full">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[11px] uppercase tracking-wider font-semibold">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-center">SchemeID</th>
+                  <th class="px-2.5 py-1.5 text-center">Image</th>
+                  <th class="px-2.5 py-1.5 text-left">Title</th>
+                  <th class="px-2.5 py-1.5 text-center">LastDate</th>
+                  <th class="px-2.5 py-1.5 text-center">ChallanFee</th>
+                  <th class="px-2.5 py-1.5 text-center">ProcessingFee</th>
+                  <th class="px-2.5 py-1.5 text-center">TotalAmount</th>
+                  <th class="px-2.5 py-1.5 text-center">Researcher</th>
+                  <th class="px-2.5 py-1.5 text-center">Status / Actions</th>
+                </tr>
+              </thead>
+              <tbody id="docVerTableBody" class="text-slate-700 divide-y divide-slate-200 text-xs font-medium">
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-slate-400">Fetching doc verification...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
 <!-- Scholarships Section -->
 <section id="scholarships" class="panel">
   <div class="glass rounded-xl border border-white shadow-sm overflow-hidden flex flex-col">
@@ -529,7 +686,7 @@
 
     <nav class="bg-white border-b border-slate-200 w-full flex shrink-0">
       <button type="button" onclick="switchScholarshipSubTab('add-scholarship-tab', this)" class="scholarship-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition-all hover:bg-slate-50">
-        Add New Scholarship
+        Add New Scholarships
       </button>
       <button type="button" onclick="switchScholarshipSubTab('manage-scholarships-tab', this)" class="scholarship-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50">
         Manage Existing Scholarships
@@ -537,21 +694,20 @@
     </nav>
 
     <div class="p-2.5">
-      <!-- Add / Edit Scholarship Sub-Tab -->
       <div id="add-scholarship-tab" class="scholarship-tab-content active justify-center">
-        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-4xl mx-auto p-3.5 w-full">
-          <form id="scholarshipForm" onsubmit="publishScholarship(event)" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-6xl mx-auto p-2.5 w-full">
+          <form id="scholarshipForm" onsubmit="publishScholarship(event)" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs">
             <input type="hidden" id="editScholarshipNodeId">
             <input type="hidden" id="existingScholarshipImageUrl">
 
             <div>
-              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Scholarship Node / ScholarshipID (Auto):</label>
-              <input type="text" id="scholarshipIdDisplay" readonly class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Scholarships Node / SchemeID (Auto):</label>
+              <input type="text" id="scholarshipIdDisplay" readonly class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
             </div>
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Status (سٹیٹس):</label>
-              <select id="scholarshipStatus" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
+              <select id="scholarshipStatus" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
                 <option value="Active">Active (ایکٹیو)</option>
                 <option value="Inactive">Inactive (ان ایکٹیو)</option>
               </select>
@@ -559,85 +715,84 @@
 
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Title:</label>
-              <input type="text" id="scholarshipTitle" required placeholder="Enter scholarship title..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              <input type="text" id="scholarshipTitle" required placeholder="Enter scholarships title..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
             </div>
 
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Eligibility (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
-              <input type="text" id="scholarshipEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="scholarshipEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
             <div class="md:col-span-2">
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Documents (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
-              <input type="text" id="scholarshipDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="scholarshipDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
-            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5">
-              <div class="flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                 <label class="block font-bold text-slate-700 text-[11px]">LastDate (Last Date to Apply):</label>
-                <div class="flex items-center gap-4 text-[11px] font-semibold">
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <div class="flex items-center gap-3 text-[10px] font-semibold">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
                     <input type="radio" name="scholarshipDateMode" id="scholarshipDateModePicker" value="picker" checked onchange="toggleScholarshipDateMode()">
                     <span>Date Picker</span>
                   </label>
-                  <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
                     <input type="radio" name="scholarshipDateMode" id="scholarshipDateModeOther" value="other" onchange="toggleScholarshipDateMode()">
                     <span>Other</span>
                   </label>
                 </div>
               </div>
               <div id="scholarshipDatePickerWrapper">
-                <input type="date" id="scholarshipLastDatePicker" class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+                <input type="date" id="scholarshipLastDatePicker" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
               </div>
               <div id="scholarshipDateOtherWrapper" class="hidden">
-                <input type="text" id="scholarshipLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+                <input type="text" id="scholarshipLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
               </div>
             </div>
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ChallanFee (Digits Only):</label>
-              <input type="text" id="scholarshipChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateScholarshipTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="scholarshipChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateScholarshipTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
             <div>
               <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ProcessingFee (Digits Only):</label>
-              <input type="text" id="scholarshipProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateScholarshipTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+              <input type="text" id="scholarshipProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateScholarshipTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
             </div>
 
-            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <label class="block font-bold text-slate-700 text-[11px] mb-1">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
-                <input type="file" id="scholarshipImageInput" accept="image/*" onchange="handleScholarshipImageSelect(event)" class="text-xs bg-white border border-slate-300 rounded-lg p-1 w-full sm:w-auto">
+                <label class="block font-bold text-slate-700 text-[11px] mb-0.5">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
+                <input type="file" id="scholarshipImageInput" accept="image/*" onchange="handleScholarshipImageSelect(event)" class="text-[11px] bg-white border border-slate-300 rounded-lg p-0.5 w-full sm:w-auto">
               </div>
-              <div class="flex items-center gap-2.5">
-                <img id="scholarshipImagePreview" src="" alt="Scholarship Preview" class="hidden w-14 h-14 object-cover rounded-lg border border-slate-300 bg-white">
+              <div class="flex items-center gap-2">
+                <img id="scholarshipImagePreview" src="" alt="Scholarships Preview" class="hidden w-10 h-10 object-cover rounded-lg border border-slate-300 bg-white">
                 <span id="scholarshipImageInfo" class="text-[11px] text-slate-500 font-medium">No image selected</span>
               </div>
             </div>
 
-            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
               <div class="text-[11px] text-slate-600 font-semibold">
                 TotalAmount: <span id="scholarshipTotalAmountPreview" class="font-mono text-emerald-700 font-extrabold">0</span>
                 <span class="mx-2 text-slate-300">|</span>
                 Researcher: <span id="scholarshipResearcherPreview" class="font-mono text-blue-700 font-bold">—</span>
               </div>
               <div class="flex gap-2">
-                <button type="button" id="cancelScholarshipEditBtn" onclick="resetScholarshipForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded-lg transition text-xs">Cancel</button>
-                <button type="submit" id="publishScholarshipBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-5 rounded-lg shadow-sm transition text-xs">Publish Scholarship</button>
+                <button type="button" id="cancelScholarshipEditBtn" onclick="resetScholarshipForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg transition text-xs">Cancel</button>
+                <button type="submit" id="publishScholarshipBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-5 rounded-lg shadow-sm transition text-xs">Publish Scholarship</button>
               </div>
             </div>
           </form>
         </div>
       </div>
 
-      <!-- Manage Existing Scholarships Sub-Tab -->
       <div id="manage-scholarships-tab" class="scholarship-tab-content">
         <div class="bg-white rounded-xl border border-slate-200 shadow-sm w-full flex flex-col overflow-hidden">
           <div class="px-3 py-1.5 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
             <p class="text-xs text-slate-500 font-medium">Live Scholarships Overview (`Schemes/Scholarships`)</p>
             <div class="flex items-center gap-2">
               <span class="inline-flex items-center gap-1 bg-slate-200 text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded border border-slate-300 shadow-sm">
-                Total Active Scholarships: <span id="totalActiveScholarshipsCount" class="text-blue-600 font-mono ml-1">0</span>
+                Total Active: <span id="totalActiveScholarshipsCount" class="text-blue-600 font-mono ml-1">0</span>
               </span>
               <button type="button" onclick="loadScholarships()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-0.5 px-2.5 border border-slate-300 rounded shadow-sm transition">🔄 Refresh</button>
             </div>
@@ -670,6 +825,161 @@
     </div>
   </div>
 </section>
+
+<!-- Admissions Section -->
+<section id="admissions" class="panel">
+  <div class="glass rounded-xl border border-white shadow-sm overflow-hidden flex flex-col">
+    <div class="bg-slate-900 text-white px-3 py-2 flex justify-between items-center">
+      <div class="flex items-center gap-2">
+        <span class="bg-indigo-600 px-2 py-0.5 rounded font-bold text-[11px]">Schemes/Admissions</span>
+        <h2 class="text-xs font-bold">Admissions Panel</h2>
+      </div>
+      <span class="inline-flex items-center gap-1 bg-emerald-950 text-emerald-400 text-[10px] font-medium px-2 py-0.5 rounded border border-emerald-800">
+        <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Live Mode
+      </span>
+    </div>
+
+    <nav class="bg-white border-b border-slate-200 w-full flex shrink-0">
+      <button type="button" onclick="switchAdmissionSubTab('add-admission-tab', this)" class="admission-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-blue-600 border-b-2 border-blue-600 focus:outline-none transition-all hover:bg-slate-50">
+        Add New Admissions
+      </button>
+      <button type="button" onclick="switchAdmissionSubTab('manage-admissions-tab', this)" class="admission-tab-btn flex-1 py-1.5 text-center text-xs font-semibold text-slate-500 border-b-2 border-transparent focus:outline-none transition-all hover:text-slate-800 hover:bg-slate-50">
+        Manage Existing Admissions
+      </button>
+    </nav>
+
+    <div class="p-2.5">
+      <div id="add-admission-tab" class="admission-tab-content active justify-center">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm max-w-6xl mx-auto p-2.5 w-full">
+          <form id="admissionForm" onsubmit="publishAdmission(event)" class="grid grid-cols-1 md:grid-cols-2 gap-1.5 text-xs">
+            <input type="hidden" id="admissionEditNodeId">
+            <input type="hidden" id="admissionExistingImageUrl">
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Admissions Node / SchemeID (Auto):</label>
+              <input type="text" id="admissionIdDisplay" readonly class="w-full px-2.5 py-1 bg-slate-50 border border-slate-200 text-slate-600 rounded-lg outline-none font-mono font-bold" placeholder="101">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Status (سٹیٹس):</label>
+              <select id="admissionStatus" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-semibold bg-white">
+                <option value="Active">Active (ایکٹیو)</option>
+                <option value="Inactive">Inactive (ان ایکٹیو)</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Title:</label>
+              <input type="text" id="admissionTitle" required placeholder="Enter admissions title..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Eligibility (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
+              <input type="text" id="admissionEligibility" required placeholder="<br> ★ Enter eligibility criteria..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2">
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">Documents (Press Enter to insert <code class="font-mono">&lt;br&gt; ★ </code>):</label>
+              <input type="text" id="admissionDocuments" required placeholder="<br> ★ Enter required documents..." class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                <label class="block font-bold text-slate-700 text-[11px]">LastDate (Last Date to Apply):</label>
+                <div class="flex items-center gap-3 text-[10px] font-semibold">
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="admissionDateMode" id="admissionDateModePicker" value="picker" checked onchange="toggleAdmissionDateMode()">
+                    <span>Date Picker</span>
+                  </label>
+                  <label class="inline-flex items-center gap-1 cursor-pointer">
+                    <input type="radio" name="admissionDateMode" id="admissionDateModeOther" value="other" onchange="toggleAdmissionDateMode()">
+                    <span>Other</span>
+                  </label>
+                </div>
+              </div>
+              <div id="admissionDatePickerWrapper">
+                <input type="date" id="admissionLastDatePicker" class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+              <div id="admissionDateOtherWrapper" class="hidden">
+                <input type="text" id="admissionLastDateOther" placeholder="Enter custom LastDate value (e.g. Open / Announced Soon / 31-12-2026)..." class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-medium">
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ChallanFee (Digits Only):</label>
+              <input type="text" id="admissionChallanFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateAdmissionTotalPreview();" placeholder="e.g. 0 or 500" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div>
+              <label class="block font-medium text-slate-600 mb-0.5 text-[11px]">ProcessingFee (Digits Only):</label>
+              <input type="text" id="admissionProcessingFee" inputmode="numeric" pattern="[0-9]*" oninput="enforceDigitsOnly(this); updateAdmissionTotalPreview();" placeholder="e.g. 300" class="w-full px-2.5 py-1 border border-slate-300 rounded-lg focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none font-mono">
+            </div>
+
+            <div class="md:col-span-2 bg-blue-50/70 border border-blue-200 rounded-lg p-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <label class="block font-bold text-slate-700 text-[11px] mb-0.5">Upload Image (Auto 400px Width · WebP · Cloudinary):</label>
+                <input type="file" id="admissionImageInput" accept="image/*" onchange="handleAdmissionImageSelect(event)" class="text-[11px] bg-white border border-slate-300 rounded-lg p-0.5 w-full sm:w-auto">
+              </div>
+              <div class="flex items-center gap-2">
+                <img id="admissionImagePreview" src="" alt="Admissions Preview" class="hidden w-10 h-10 object-cover rounded-lg border border-slate-300 bg-white">
+                <span id="admissionImageInfo" class="text-[11px] text-slate-500 font-medium">No image selected</span>
+              </div>
+            </div>
+
+            <div class="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-100">
+              <div class="text-[11px] text-slate-600 font-semibold">
+                TotalAmount: <span id="admissionTotalAmountPreview" class="font-mono text-emerald-700 font-extrabold">0</span>
+                <span class="mx-2 text-slate-300">|</span>
+                Researcher: <span id="admissionResearcherPreview" class="font-mono text-blue-700 font-bold">—</span>
+              </div>
+              <div class="flex gap-2">
+                <button type="button" id="cancelAdmissionEditBtn" onclick="resetAdmissionForm()" class="hidden bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold py-1 px-3 rounded-lg transition text-xs">Cancel</button>
+                <button type="submit" id="publishAdmissionBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-5 rounded-lg shadow-sm transition text-xs">Publish Admission</button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div id="manage-admissions-tab" class="admission-tab-content">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm w-full flex flex-col overflow-hidden">
+          <div class="px-3 py-1.5 border-b border-slate-200 bg-slate-50/50 flex justify-between items-center">
+            <p class="text-xs text-slate-500 font-medium">Live Admissions Overview (`Schemes/Admissions`)</p>
+            <div class="flex items-center gap-2">
+              <span class="inline-flex items-center gap-1 bg-slate-200 text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded border border-slate-300 shadow-sm">
+                Total Active: <span id="totalActiveAdmissionsCount" class="text-blue-600 font-mono ml-1">0</span>
+              </span>
+              <button type="button" onclick="loadAdmissions()" class="bg-white hover:bg-slate-100 text-slate-700 text-[11px] font-medium py-0.5 px-2.5 border border-slate-300 rounded shadow-sm transition">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <div class="overflow-auto w-full">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 z-10 bg-slate-900 text-white text-[11px] uppercase tracking-wider font-semibold">
+                <tr>
+                  <th class="px-2.5 py-1.5 text-center">SchemeID</th>
+                  <th class="px-2.5 py-1.5 text-center">Image</th>
+                  <th class="px-2.5 py-1.5 text-left">Title</th>
+                  <th class="px-2.5 py-1.5 text-center">LastDate</th>
+                  <th class="px-2.5 py-1.5 text-center">ChallanFee</th>
+                  <th class="px-2.5 py-1.5 text-center">ProcessingFee</th>
+                  <th class="px-2.5 py-1.5 text-center">TotalAmount</th>
+                  <th class="px-2.5 py-1.5 text-center">Researcher</th>
+                  <th class="px-2.5 py-1.5 text-center">Status / Actions</th>
+                </tr>
+              </thead>
+              <tbody id="admissionsTableBody" class="text-slate-700 divide-y divide-slate-200 text-xs font-medium">
+                <tr>
+                  <td colspan="9" class="text-center py-4 text-slate-400">Fetching admissions...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
 </main></div><footer class="bg-white border-t px-4 py-1.5 text-center text-[10px] text-slate-400">© 2026 E-Services Portal</footer></div>
 
 <script>
@@ -679,14 +989,18 @@ firebase.initializeApp(firebaseConfig);const db=firebase.database(),auth=firebas
 const CLOUDINARY_URL="https://api.cloudinary.com/v1_1/dplro7rrh/image/upload";
 const CLOUDINARY_UPLOAD_PRESET="aip79mfm";
 const SCHEMES_DB_PATH="Schemes/Public";
+const DOCVER_DB_PATH="Schemes/DocVerification";
 const SCHOLARSHIPS_DB_PATH="Schemes/Scholarships";
+const ADMISSIONS_DB_PATH="Schemes/Admissions";
 const SCHEME_BULLET_PREFIX="<br> ★ ";
 
 const allowedRoles=['supervisor','administrator','deo'];
 let me=null,meMobile='',userData=null,orders={},completedOrders={},workerRecord={},paymentShares={},jobSourceRecords={},busyCount=0,attendancePresent=false;
 let notificationTimeout,activeExpiredJobs=[],localJobsCache={},adminListenerRef=null;
 let localSchemesCache={},schemesListenerRef=null,selectedSchemeWebpBlob=null;
+let localDocVerCache={},docVerListenerRef=null,selectedDocVerWebpBlob=null;
 let localScholarshipsCache={},scholarshipsListenerRef=null,selectedScholarshipWebpBlob=null,selectedInternshipPosterBlob=null;
+let localAdmissionsCache={},admissionsListenerRef=null,selectedAdmissionWebpBlob=null;
 
 const $=id=>document.getElementById(id);
 function busy(on){busyCount=Math.max(0,busyCount+(on?1:-1));$('busy').style.display=busyCount?'flex':'none'}
@@ -740,8 +1054,12 @@ function initSchemeBulletField(inputId){
 
 initSchemeBulletField('schemeEligibility');
 initSchemeBulletField('schemeDocuments');
+initSchemeBulletField('docVerEligibility');
+initSchemeBulletField('docVerDocuments');
 initSchemeBulletField('scholarshipEligibility');
 initSchemeBulletField('scholarshipDocuments');
+initSchemeBulletField('admissionEligibility');
+initSchemeBulletField('admissionDocuments');
 
 function showLiveNotification(msg='Job is Live Now'){
   const notify=$('customNotification');
@@ -886,8 +1204,11 @@ async function enterPortal(){
   $('welcomeName').textContent=me.name;
   $('roleCard').textContent=me.accountTypeLabel;
   $('sideMobile').textContent=meMobile;
+  syncAdminOnlyTabs();
   if($('schemeResearcherPreview'))$('schemeResearcherPreview').textContent=meMobile;
+  if($('docVerResearcherPreview'))$('docVerResearcherPreview').textContent=meMobile;
   if($('scholarshipResearcherPreview'))$('scholarshipResearcherPreview').textContent=meMobile;
+  if($('admissionResearcherPreview'))$('admissionResearcherPreview').textContent=meMobile;
   syncResearcherSelectionVisibility(false);
   let s=await db.ref('Users/'+meMobile+'/Status').once('value');
   attendancePresent=s.val()===true;
@@ -902,10 +1223,16 @@ async function enterPortal(){
   updateCategoryUI();
   getLatestJobId();
   loadAdminJobs();
-  getNextSchemeId();
-  loadPublicSchemes();
-  getNextScholarshipId();
-  loadScholarships();
+  if(isAdministratorUser()){
+    getNextSchemeId();
+    loadPublicSchemes();
+    getNextDocVerId();
+    loadDocVer();
+    getNextScholarshipId();
+    loadScholarships();
+    getNextAdmissionId();
+    loadAdmissions();
+  }
   switchTab('dashboard');
 }
 
@@ -1028,7 +1355,7 @@ function card(o,actions='',options={}){
   const statusLabel=isCompleted(o)?'Completed':(o.Status||'Pending');
   const workerAmount=getJobApplicationChargesAmount(o);
   const formattedAmount=Number.isInteger(workerAmount)?String(workerAmount):workerAmount.toFixed(2);
-  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Job Application Reward: Rs. ${esc(formattedAmount)}</div>`:'';
+  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Job Application Charges: Rs. ${esc(formattedAmount)}</div>`:'';
   const platformValue=getOrderPlatform(o);
   const platformHtml=options.showSource?`<div class="text-[10px] mt-1 ${platformValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Platform:</span> ${esc(platformValue||'Check from Jobs Update Panel')}</div>`:'';
   const hasPriorityTag=priority!=='';
@@ -2479,6 +2806,352 @@ function resetScholarshipForm(){
   getNextScholarshipId();
 }
 
+
+function syncAdminOnlyTabs(){
+  const isAdmin=isAdministratorUser();
+  document.querySelectorAll('.admin-only-tab').forEach(btn=>{
+    btn.classList.toggle('hidden',!isAdmin);
+  });
+  const activeTab=document.querySelector('.tab.active');
+  if(!isAdmin&&activeTab&&activeTab.classList.contains('admin-only-tab')){
+    switchTab('dashboard');
+  }
+}
+
+function createSchemeSubNodeHandlers(cfg){
+  const getCache=()=>window[cfg.cacheVar]||{};
+  const setCache=v=>{window[cfg.cacheVar]=v||{};};
+  const getRef=()=>window[cfg.refVar];
+  const setRef=v=>{window[cfg.refVar]=v;};
+  const getBlob=()=>window[cfg.blobVar];
+  const setBlob=v=>{window[cfg.blobVar]=v;};
+
+  window['switch'+cfg.prefix+'SubTab']=function(tabId,button){
+    document.querySelectorAll('.'+cfg.tabClass).forEach(tab=>tab.classList.remove('active'));
+    document.querySelectorAll('.'+cfg.btnClass).forEach(btn=>{
+      btn.classList.remove('text-blue-600','border-blue-600');
+      btn.classList.add('text-slate-500','border-transparent');
+    });
+    const target=$(tabId);
+    if(target)target.classList.add('active');
+    if(button){
+      button.classList.remove('text-slate-500','border-transparent');
+      button.classList.add('text-blue-600','border-blue-600');
+    }
+  };
+
+  window['toggle'+cfg.prefix+'DateMode']=function(){
+    const isOther=$(cfg.p+'DateModeOther').checked;
+    $(cfg.p+'DatePickerWrapper').classList.toggle('hidden',isOther);
+    $(cfg.p+'DateOtherWrapper').classList.toggle('hidden',!isOther);
+  };
+
+  window['update'+cfg.prefix+'TotalPreview']=function(){
+    const challan=parseInt(String($(cfg.p+'ChallanFee').value||'0').replace(/[^0-9]/g,''),10)||0;
+    const processing=parseInt(String($(cfg.p+'ProcessingFee').value||'0').replace(/[^0-9]/g,''),10)||0;
+    $(cfg.p+'TotalAmountPreview').textContent=String(challan+processing);
+    $(cfg.p+'ResearcherPreview').textContent=meMobile||'—';
+  };
+
+  window['getNext'+cfg.prefix+'Id']=function(){
+    if($(cfg.editId).value)return;
+    db.ref(cfg.dbPath).once('value',snapshot=>{
+      const data=snapshot.val();
+      let nextNum=101;
+      if(data&&typeof data==='object'){
+        const nums=[];
+        Object.keys(data).forEach(k=>{
+          const n=parseInt(String(k).replace(/\D/g,''),10);
+          if(!isNaN(n))nums.push(n);
+        });
+        if(nums.length>0){
+          const maxNum=Math.max(...nums);
+          nextNum=maxNum>=101?maxNum+1:101;
+        }
+      }
+      $(cfg.p+'IdDisplay').value=String(nextNum);
+    });
+  };
+
+  window['handle'+cfg.prefix+'ImageSelect']=async function(e){
+    const file=e.target.files&&e.target.files[0];
+    if(!file){
+      setBlob(null);
+      $(cfg.p+'ImagePreview').classList.add('hidden');
+      $(cfg.p+'ImageInfo').textContent='No image selected';
+      return;
+    }
+    try{
+      const {blob,width,height}=await resizeImageToWebp400(file);
+      setBlob(blob);
+      $(cfg.p+'ImagePreview').src=URL.createObjectURL(blob);
+      $(cfg.p+'ImagePreview').classList.remove('hidden');
+      $(cfg.p+'ImageInfo').textContent=`Resized to ${width}×${height}px (WebP)`;
+    }catch(err){
+      setBlob(null);
+      alert(err.message||'Image processing failed.');
+    }
+  };
+
+  window['publish'+cfg.prefix]=async function(e){
+    e.preventDefault();
+    if(!isAdministratorUser()){alert('Only Administrator can manage this section.');return;}
+    const isEdit=$(cfg.editId).value!=='';
+    const nodeId=isEdit?$(cfg.editId).value.trim():$(cfg.p+'IdDisplay').value.trim();
+    if(!nodeId){alert('ID could not be generated.');return;}
+
+    const title=$(cfg.p+'Title').value.trim();
+    const eligibility=ensureBulletPrefix($(cfg.p+'Eligibility').value).trim();
+    const documents=ensureBulletPrefix($(cfg.p+'Documents').value).trim();
+    const status=$(cfg.p+'Status').value==='Inactive'?'Inactive':'Active';
+
+    let lastDate='';
+    if($(cfg.p+'DateModeOther').checked){
+      lastDate=$(cfg.p+'LastDateOther').value.trim();
+      if(!lastDate){alert('Please enter LastDate value in Other text box.');$(cfg.p+'LastDateOther').focus();return;}
+    }else{
+      const rawDate=$(cfg.p+'LastDatePicker').value;
+      if(!rawDate){alert('Please select LastDate from Date Picker.');$(cfg.p+'LastDatePicker').focus();return;}
+      lastDate=convertDateToDB(rawDate);
+    }
+
+    const challanDigits=String($(cfg.p+'ChallanFee').value||'').replace(/[^0-9]/g,'');
+    const processingDigits=String($(cfg.p+'ProcessingFee').value||'').replace(/[^0-9]/g,'');
+    const challanFee=challanDigits!==''?parseInt(challanDigits,10):0;
+    const processingFee=processingDigits!==''?parseInt(processingDigits,10):0;
+    const totalAmount=challanFee+processingFee;
+
+    busy(true);
+    $(cfg.submitBtnId).disabled=true;
+    try{
+      let imageUrl=$(cfg.existingImgId).value.trim()||'';
+      const blob=getBlob();
+      if(blob)imageUrl=await uploadSchemeImageToCloudinary(blob);
+
+      const researcherMobile=isEdit?(cleanVal(getCache()?.[nodeId]?.Researcher)||meMobile):meMobile;
+      const payload={
+        ChallanFee:challanFee,
+        Documents:documents,
+        Eligibility:eligibility,
+        ImageURL:imageUrl,
+        LastDate:lastDate,
+        ProcessingFee:processingFee,
+        Researcher:researcherMobile,
+        SchemeID:String(nodeId),
+        Status:status,
+        Title:title,
+        TotalAmount:totalAmount
+      };
+      payload[cfg.idField]=String(nodeId);
+
+      await db.ref(`${cfg.dbPath}/${nodeId}`).set(payload);
+      window['reset'+cfg.prefix+'Form']();
+      window['load'+cfg.prefix]();
+      showLiveNotification(cfg.successMsg);
+      alert(cfg.successMsg);
+      if(isEdit){
+        window['switch'+cfg.prefix+'SubTab'](cfg.manageTabId,document.querySelectorAll('.'+cfg.btnClass)[1]);
+      }
+    }catch(err){
+      alert(err.message||'Failed to publish.');
+    }finally{
+      busy(false);
+      $(cfg.submitBtnId).disabled=false;
+    }
+  };
+
+  window['load'+cfg.prefix]=function(){
+    const tableBody=$(cfg.tableBodyId);
+    const counterBadge=$(cfg.countId);
+    if(getRef()){getRef().off();}
+    const ref=db.ref(cfg.dbPath);
+    setRef(ref);
+    ref.on('value',snapshot=>{
+      tableBody.innerHTML='';
+      const data=snapshot.val();
+      setCache(data||{});
+      let activeCount=0;
+      if(!data||typeof data!=='object'){
+        tableBody.innerHTML=`<tr><td colspan="9" class="text-center py-4 text-slate-400">No records found in ${cfg.dbPath}.</td></tr>`;
+        if(counterBadge)counterBadge.textContent='0';
+        return;
+      }
+      const keys=Object.keys(data).sort((a,b)=>{
+        const na=parseInt(a,10),nb=parseInt(b,10);
+        if(!isNaN(na)&&!isNaN(nb))return na-nb;
+        return String(a).localeCompare(String(b));
+      });
+      keys.forEach(key=>{
+        const sc=data[key];
+        if(!sc||typeof sc!=='object')return;
+        const st=String(sc.Status||'Active');
+        if(st.toLowerCase()==='active')activeCount++;
+        const isChecked=st.toLowerCase()==='active'?'checked':'';
+        const imgHtml=sc.ImageURL
+          ? `<img src="${esc(sc.ImageURL)}" alt="${esc(sc.Title||'')}" class="w-10 h-10 object-cover rounded mx-auto border border-slate-200">`
+          : `<span class="text-[10px] text-slate-400">No Img</span>`;
+        const encoded=btoa(unescape(encodeURIComponent(JSON.stringify({...sc,_nodeKey:key}))));
+        const tr=document.createElement('tr');
+        tr.className='hover:bg-slate-50 text-[11px] border-b border-slate-100';
+        tr.innerHTML=`
+          <td class="px-2.5 py-1 text-center font-mono font-bold text-slate-700">${esc(sc[cfg.idField]||sc.SchemeID||key)}</td>
+          <td class="px-2.5 py-1 text-center">${imgHtml}</td>
+          <td class="px-2.5 py-1 text-slate-900 font-semibold">${esc(sc.Title||'')}</td>
+          <td class="px-2.5 py-1 text-center text-amber-700 font-medium">${esc(sc.LastDate||'')}</td>
+          <td class="px-2.5 py-1 text-center font-mono">${esc(sc.ChallanFee??0)}</td>
+          <td class="px-2.5 py-1 text-center font-mono">${esc(sc.ProcessingFee??0)}</td>
+          <td class="px-2.5 py-1 text-center font-mono font-bold text-emerald-700">${esc(sc.TotalAmount??0)}</td>
+          <td class="px-2.5 py-1 text-center font-mono text-slate-600">${esc(sc.Researcher||'')}</td>
+          <td class="px-2.5 py-1 flex items-center justify-center gap-1.5">
+            <label class="sm-switch" title="Toggle Status (Active/Inactive)">
+              <input type="checkbox" ${isChecked} onchange="update${cfg.prefix}Status('${safe(key)}',this.checked)">
+              <span class="sm-slider"></span>
+            </label>
+            <span class="w-[1px] h-3.5 bg-slate-200 block"></span>
+            <button type="button" onclick="edit${cfg.prefix}('${encoded}')" class="hover:bg-amber-50 text-amber-600 border border-amber-300 px-1.5 py-0.5 rounded transition">Edit</button>
+            <button type="button" onclick="delete${cfg.prefix}('${safe(key)}')" class="hover:bg-rose-50 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded transition">Delete</button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+      });
+      if(counterBadge)counterBadge.textContent=String(activeCount);
+    });
+  };
+
+  window['update'+cfg.prefix+'Status']=function(key,isChecked){
+    if(!isAdministratorUser()){alert('Only Administrator can change status.');return;}
+    busy(true);
+    db.ref(`${cfg.dbPath}/${key}`).update({Status:isChecked?'Active':'Inactive'},err=>{
+      busy(false);
+      if(err)alert('Failed to update status.');
+    });
+  };
+
+  window['edit'+cfg.prefix]=function(encodedData){
+    if(!isAdministratorUser()){alert('Only Administrator can edit records.');return;}
+    const sc=JSON.parse(decodeURIComponent(escape(atob(encodedData))));
+    const nodeKey=sc._nodeKey||sc[cfg.idField]||sc.SchemeID;
+    $(cfg.editId).value=nodeKey;
+    $(cfg.p+'IdDisplay').value=sc[cfg.idField]||sc.SchemeID||nodeKey;
+    $(cfg.existingImgId).value=sc.ImageURL||'';
+    $(cfg.p+'Title').value=sc.Title||'';
+    $(cfg.p+'Eligibility').value=ensureBulletPrefix(sc.Eligibility||'');
+    $(cfg.p+'Documents').value=ensureBulletPrefix(sc.Documents||'');
+    $(cfg.p+'Status').value=String(sc.Status||'Active').toLowerCase()==='inactive'?'Inactive':'Active';
+    $(cfg.p+'ChallanFee').value=String(sc.ChallanFee??0).replace(/[^0-9]/g,'');
+    $(cfg.p+'ProcessingFee').value=String(sc.ProcessingFee??0).replace(/[^0-9]/g,'');
+
+    const lastDateStr=String(sc.LastDate||'');
+    if(/^\d{2}-\d{2}-\d{4}$/.test(lastDateStr)){
+      $(cfg.p+'DateModePicker').checked=true;
+      $(cfg.p+'DateModeOther').checked=false;
+      window['toggle'+cfg.prefix+'DateMode']();
+      $(cfg.p+'LastDatePicker').value=convertDateToInput(lastDateStr);
+      $(cfg.p+'LastDateOther').value='';
+    }else{
+      $(cfg.p+'DateModeOther').checked=true;
+      $(cfg.p+'DateModePicker').checked=false;
+      window['toggle'+cfg.prefix+'DateMode']();
+      $(cfg.p+'LastDateOther').value=lastDateStr;
+      $(cfg.p+'LastDatePicker').value='';
+    }
+
+    setBlob(null);
+    $(cfg.p+'ImageInput').value='';
+    if(sc.ImageURL){
+      $(cfg.p+'ImagePreview').src=sc.ImageURL;
+      $(cfg.p+'ImagePreview').classList.remove('hidden');
+      $(cfg.p+'ImageInfo').textContent='Current image kept unless a new image is selected';
+    }else{
+      $(cfg.p+'ImagePreview').classList.add('hidden');
+      $(cfg.p+'ImageInfo').textContent='No image selected';
+    }
+
+    window['update'+cfg.prefix+'TotalPreview']();
+    $(cfg.submitBtnId).textContent=cfg.updateLabel;
+    $(cfg.cancelBtnId).classList.remove('hidden');
+    window['switch'+cfg.prefix+'SubTab'](cfg.addTabId,document.querySelectorAll('.'+cfg.btnClass)[0]);
+  };
+
+  window['delete'+cfg.prefix]=function(key){
+    if(!isAdministratorUser()){alert('Only Administrator can delete records.');return;}
+    if(confirm(`Permanently delete ${key}?`)){
+      busy(true);
+      db.ref(`${cfg.dbPath}/${key}`).remove().then(()=>{
+        busy(false);
+        window['getNext'+cfg.prefix+'Id']();
+      });
+    }
+  };
+
+  window['reset'+cfg.prefix+'Form']=function(){
+    $(cfg.formId).reset();
+    $(cfg.editId).value='';
+    $(cfg.existingImgId).value='';
+    $(cfg.p+'Eligibility').value=SCHEME_BULLET_PREFIX;
+    $(cfg.p+'Documents').value=SCHEME_BULLET_PREFIX;
+    setBlob(null);
+    $(cfg.p+'ImagePreview').src='';
+    $(cfg.p+'ImagePreview').classList.add('hidden');
+    $(cfg.p+'ImageInfo').textContent='No image selected';
+    $(cfg.p+'DateModePicker').checked=true;
+    $(cfg.p+'DateModeOther').checked=false;
+    window['toggle'+cfg.prefix+'DateMode']();
+    $(cfg.submitBtnId).textContent=cfg.publishLabel;
+    $(cfg.cancelBtnId).classList.add('hidden');
+    window['update'+cfg.prefix+'TotalPreview']();
+    window['getNext'+cfg.prefix+'Id']();
+  };
+}
+
+createSchemeSubNodeHandlers({
+  prefix:'DocVer',
+  p:'docVer',
+  dbPath:DOCVER_DB_PATH,
+  idField:'DocVerificationID',
+  formId:'docVerForm',
+  editId:'docVerEditNodeId',
+  existingImgId:'docVerExistingImageUrl',
+  submitBtnId:'publishDocVerBtn',
+  cancelBtnId:'cancelDocVerEditBtn',
+  publishLabel:'Publish Doc Verification',
+  updateLabel:'Update Doc Verification',
+  successMsg:'ڈاک ویریفکیشن مکمل طور پر پبلش ہوچکی ہے۔',
+  tabClass:'docver-tab-content',
+  btnClass:'docver-tab-btn',
+  addTabId:'add-docver-tab',
+  manageTabId:'manage-docver-tab',
+  tableBodyId:'docVerTableBody',
+  countId:'totalActiveDocVerCount',
+  cacheVar:'localDocVerCache',
+  refVar:'docVerListenerRef',
+  blobVar:'selectedDocVerWebpBlob'
+});
+
+createSchemeSubNodeHandlers({
+  prefix:'Admission',
+  p:'admission',
+  dbPath:ADMISSIONS_DB_PATH,
+  idField:'AdmissionID',
+  formId:'admissionForm',
+  editId:'admissionEditNodeId',
+  existingImgId:'admissionExistingImageUrl',
+  submitBtnId:'publishAdmissionBtn',
+  cancelBtnId:'cancelAdmissionEditBtn',
+  publishLabel:'Publish Admission',
+  updateLabel:'Update Admission',
+  successMsg:'ایڈمشن مکمل طور پر پبلش ہوچکی ہے۔',
+  tabClass:'admission-tab-content',
+  btnClass:'admission-tab-btn',
+  addTabId:'add-admission-tab',
+  manageTabId:'manage-admissions-tab',
+  tableBodyId:'admissionsTableBody',
+  countId:'totalActiveAdmissionsCount',
+  cacheVar:'localAdmissionsCache',
+  refVar:'admissionsListenerRef',
+  blobVar:'selectedAdmissionWebpBlob'
+});
+
 $('attendanceToggle').addEventListener('change',async e=>{
   let value=e.target.checked;busy(true);
   try{
@@ -2504,13 +3177,17 @@ $('attendanceToggle').addEventListener('change',async e=>{
 });
 
 function switchTab(id){
+  const adminOnlyTabs=['public-schemes','doc-verification','scholarships','admissions'];
+  if(adminOnlyTabs.includes(id)&&!isAdministratorUser()){id='dashboard';}
   document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.tab===id));
   $(id).classList.add('active');
   if(id==='income'||id==='completed'||id==='working'||id==='available')refreshData();
   if(id==='jobs-admin'){updateCategoryUI();syncResearcherSelectionVisibility($('editJobId').value!=='');getLatestJobId();loadAdminJobs()}
   if(id==='public-schemes'){updateSchemeTotalPreview();getNextSchemeId();loadPublicSchemes()}
+  if(id==='doc-verification'){switchDocVerSubTab('add-docver-tab',document.querySelectorAll('.docver-tab-btn')[0]);updateDocVerTotalPreview();getNextDocVerId();loadDocVer()}
   if(id==='scholarships'){switchScholarshipSubTab('add-scholarship-tab',document.querySelectorAll('.scholarship-tab-btn')[0]);updateScholarshipTotalPreview();getNextScholarshipId();loadScholarships()}
+  if(id==='admissions'){switchAdmissionSubTab('add-admission-tab',document.querySelectorAll('.admission-tab-btn')[0]);updateAdmissionTotalPreview();getNextAdmissionId();loadAdmissions()}
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchTab(b.dataset.tab)));
 document.querySelectorAll('.refresh').forEach(b=>b.addEventListener('click',refreshData));
@@ -2520,7 +3197,9 @@ $('logout').addEventListener('click',async()=>{
   try{
     if(adminListenerRef){adminListenerRef.off();adminListenerRef=null}
     if(schemesListenerRef){schemesListenerRef.off();schemesListenerRef=null}
+    if(docVerListenerRef){docVerListenerRef.off();docVerListenerRef=null}
     if(scholarshipsListenerRef){scholarshipsListenerRef.off();scholarshipsListenerRef=null}
+    if(admissionsListenerRef){admissionsListenerRef.off();admissionsListenerRef=null}
     await auth.signOut();me=null;meMobile='';$('app').classList.add('hidden');$('login').classList.remove('hidden');$('password').value='';
   }finally{
     busy(false);
