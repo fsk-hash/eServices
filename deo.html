@@ -95,7 +95,7 @@
 </section>
 
 <section id="available" class="panel">
- <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Available Orders</h2><p class="text-xs text-slate-500">Orders with Status = Sent to DEO (Urgent first, then oldest first)</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
+ <div class="flex justify-between items-center mb-3"><div><h2 class="text-lg font-extrabold">Available Orders</h2><p class="text-xs text-slate-500">Pick an order to start working on</p></div><button class="refresh px-3 py-1.5 bg-white border rounded-lg text-xs font-bold">Refresh</button></div>
  <div id="availableList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
 </section>
 
@@ -1028,7 +1028,7 @@ function card(o,actions='',options={}){
   const statusLabel=isCompleted(o)?'Completed':(o.Status||'Pending');
   const workerAmount=getJobApplicationChargesAmount(o);
   const formattedAmount=Number.isInteger(workerAmount)?String(workerAmount):workerAmount.toFixed(2);
-  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Job Application Charges: Rs. ${esc(formattedAmount)}</div>`:'';
+  const workerShareHtml=options.showWorkerShare?`<div class="text-[10px] font-semibold text-emerald-700 mt-1">Job Application Reward: Rs. ${esc(formattedAmount)}</div>`:'';
   const platformValue=getOrderPlatform(o);
   const platformHtml=options.showSource?`<div class="text-[10px] mt-1 ${platformValue?'text-slate-500':'text-amber-700'}"><span class="font-semibold">Platform:</span> ${esc(platformValue||'Check from Jobs Update Panel')}</div>`:'';
   const hasPriorityTag=priority!=='';
