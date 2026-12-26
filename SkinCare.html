@@ -1,119 +1,346 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>سیلر ایڈمن پورٹل - Hussain E-Services (Herbal)</title>
+    <title>eServices Herbal Products</title>
     <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
-<link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
-<link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
-<link rel="shortcut icon" href="favicon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="favicon.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="favicon.png">
+    <link rel="shortcut icon" href="favicon.png">
 
-    <!-- Tailwind CSS for Responsive Design -->
+    <!-- Botanical Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Cropper.js CSS & JS for Image Cropping -->
+    <!-- Cropper.js -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css"/>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.js"></script>
-    <!-- Font Awesome Icons -->
+    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fraunces', 'Georgia', 'serif'],
+                        sans: ['Plus Jakarta Sans', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        botanical: {
+                            50: '#f5f8f5',
+                            100: '#e6efe8',
+                            200: '#cadccf',
+                            500: '#3d7a5c',
+                            600: '#2f5d46',
+                            700: '#244a38',
+                            800: '#1b3b2b',
+                            900: '#12291e',
+                        },
+                        clay: {
+                            100: '#f7efe6',
+                            500: '#b87d56',
+                            600: '#9c633e',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
     <style>
-        body { font-family: system-ui, -apple-system, sans-serif; background-color: #f3f4f6; }
-        .cropper-container-box { max-height: 350px; width: 100%; }
-        .hidden-section { display: none !important; }
+        :root {
+            --bg-cream: #f6f8f4;
+            --surface: #ffffff;
+            --ink: #172a20;
+            --muted: #586e62;
+            --sage: #2f5d46;
+            --sage-soft: #e6efe8;
+            --border: #dce6df;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+            background:
+                radial-gradient(circle at 10% 0%, rgba(163, 198, 174, 0.28), transparent 42%),
+                radial-gradient(circle at 92% 14%, rgba(217, 184, 152, 0.22), transparent 38%),
+                var(--bg-cream);
+            color: var(--ink);
+            min-height: 100vh;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fraunces', Georgia, serif;
+        }
+
+        .cropper-container-box {
+            max-height: 220px;
+            width: 100%;
+        }
+
+        .hidden-section {
+            display: none !important;
+        }
+
+        /* Animated Garden Login Background */
+        .garden-login-bg {
+            position: relative;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 18% 18%, rgba(134, 239, 172, 0.24), transparent 38%),
+                radial-gradient(circle at 82% 24%, rgba(167, 243, 208, 0.18), transparent 42%),
+                radial-gradient(ellipse at 50% 108%, #0b2619 0%, #14422c 48%, #1d5c3d 100%);
+        }
+
+        .garden-hills {
+            position: absolute;
+            inset: auto 0 0 0;
+            height: 34%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .garden-hill-back {
+            position: absolute;
+            inset: auto -10% 0 -10%;
+            height: 76%;
+            border-radius: 65% 55% 0 0 / 100% 90% 0 0;
+            background: rgba(16, 56, 36, 0.72);
+        }
+
+        .garden-hill-front {
+            position: absolute;
+            inset: auto -15% -8% -15%;
+            height: 58%;
+            border-radius: 50% 70% 0 0 / 100% 100% 0 0;
+            background: rgba(9, 36, 23, 0.92);
+        }
+
+        .garden-petals-layer {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 2;
+        }
+
+        .garden-petal {
+            position: absolute;
+            top: -12%;
+            opacity: 0;
+            will-change: transform, opacity;
+            animation: petalDrift linear infinite;
+            filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22));
+        }
+
+        @keyframes petalDrift {
+            0% {
+                transform: translate3d(0, -10vh, 0) rotate(0deg) scale(var(--petal-scale, 1));
+                opacity: 0;
+            }
+            12% {
+                opacity: var(--petal-opacity, 0.85);
+            }
+            50% {
+                transform: translate3d(var(--sway-x, 45px), 48vh, 0) rotate(185deg) scale(var(--petal-scale, 1));
+                opacity: var(--petal-opacity, 0.85);
+            }
+            88% {
+                opacity: var(--petal-opacity, 0.75);
+            }
+            100% {
+                transform: translate3d(calc(var(--sway-x, 45px) * -0.45), 108vh, 0) rotate(360deg) scale(var(--petal-scale, 1));
+                opacity: 0;
+            }
+        }
+
+        /* Botanical Loader Animations */
+        @keyframes leafOrbit {
+            0% { transform: rotate(0deg) scale(0.96); }
+            50% { transform: rotate(180deg) scale(1.04); }
+            100% { transform: rotate(360deg) scale(0.96); }
+        }
+
+        @keyframes pulseDew {
+            0%, 100% { transform: translateY(0) scale(1); opacity: 0.7; }
+            50% { transform: translateY(-7px) scale(1.15); opacity: 1; }
+        }
+
+        @keyframes shimmerBar {
+            0% { transform: translateX(-120%); }
+            100% { transform: translateX(260%); }
+        }
+
+        .leaf-orbit {
+            animation: leafOrbit 3.4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+        }
+
+        .dew-dot-1 { animation: pulseDew 1.4s ease-in-out infinite; }
+        .dew-dot-2 { animation: pulseDew 1.4s ease-in-out 0.22s infinite; }
+        .dew-dot-3 { animation: pulseDew 1.4s ease-in-out 0.44s infinite; }
+
+        .shimmer-track {
+            position: relative;
+            overflow: hidden;
+        }
+        .shimmer-track::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            width: 45%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+            animation: shimmerBar 1.5s ease-in-out infinite;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            box-shadow: 0 14px 36px -18px rgba(27, 59, 43, 0.22);
+        }
     </style>
 </head>
-<body class="text-gray-800">
+<body class="text-botanical-900 antialiased">
+
+    <!-- Botanical Database Communication Overlay -->
+    <div id="botanicalLoader" class="fixed inset-0 z-[100] hidden-section flex items-center justify-center p-4 bg-botanical-900/45 backdrop-blur-md transition-opacity">
+        <div class="glass-card rounded-3xl p-7 max-w-sm w-full text-center space-y-4">
+            <div class="relative mx-auto w-24 h-24 flex items-center justify-center">
+                <div class="absolute inset-0 rounded-full border-2 border-dashed border-botanical-500/40 leaf-orbit"></div>
+                <div class="w-16 h-16 rounded-2xl bg-botanical-100 text-botanical-700 flex items-center justify-center shadow-inner">
+                    <i class="fa-solid fa-seedling text-3xl"></i>
+                </div>
+                <span class="dew-dot-1 absolute -top-1 right-3 w-3 h-3 rounded-full bg-clay-500"></span>
+                <span class="dew-dot-2 absolute bottom-2 -left-1 w-2.5 h-2.5 rounded-full bg-botanical-500"></span>
+                <span class="dew-dot-3 absolute top-5 -right-2 w-2 h-2 rounded-full bg-emerald-400"></span>
+            </div>
+            <div>
+                <p id="loaderTitle" class="font-display text-lg font-semibold text-botanical-900">Infusing Botanical Data</p>
+                <p id="loaderSubtitle" class="text-xs text-botanical-700/80 mt-1">Connecting gently with your herbal vault...</p>
+            </div>
+            <div class="w-full h-2 rounded-full bg-botanical-100 shimmer-track"></div>
+        </div>
+    </div>
 
     <!-- Piano Notification Sound -->
     <audio id="pianoSound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
 
     <!-- ================= 1. LOGIN SECTION ================= -->
-    <div id="loginSection" class="min-h-screen flex items-center justify-center p-4">
-        <div class="bg-white p-6 rounded-2xl shadow-xl w-full max-w-md border border-gray-100">
-            <div class="text-center mb-6">
-                <div class="bg-indigo-600 text-white font-bold py-2 rounded-xl mb-3 text-lg">Hussain E-Services</div>
-                <h2 class="text-xl font-bold text-gray-800">سیلر و ایڈمن پورٹل لاگ ان</h2>
-                <p class="text-xs text-gray-500 mt-1">E-Services اکاؤنٹ کے ذریعے لاگ ان کریں</p>
+    <div id="loginSection" class="garden-login-bg min-h-screen flex items-center justify-center p-4">
+        <!-- Animated Garden Flowers & Leaves -->
+        <div id="gardenPetalsLayer" class="garden-petals-layer" aria-hidden="true"></div>
+        <div class="garden-hills" aria-hidden="true">
+            <div class="garden-hill-back"></div>
+            <div class="garden-hill-front"></div>
+        </div>
+
+        <div class="relative z-10 glass-card p-6 sm:p-8 rounded-3xl w-full max-w-md border-emerald-200/60 shadow-2xl">
+            <div class="text-center mb-5">
+                <div class="inline-flex items-center gap-2 bg-botanical-100 text-botanical-800 px-3.5 py-1.5 rounded-full text-xs font-semibold mb-3 border border-botanical-200">
+                    <i class="fa-solid fa-leaf text-botanical-600"></i>
+                    <span>eServices Herbal Products</span>
+                </div>
+                <h1 class="text-2xl font-bold text-botanical-900">Seller &amp; Admin Portal</h1>
+                <p class="text-xs text-gray-500 mt-1">Sign in with your authorized E-Services botanical account</p>
             </div>
-            
-            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-4">
+
+            <form id="loginForm" onsubmit="handleLogin(event)" class="space-y-3.5">
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">موبائل نمبر (Mobile Number)</label>
-                    <input type="text" id="mobileInput" required placeholder="مثلاً: 03001234567" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none dir-ltr text-center font-mono">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-botanical-800 mb-1">Mobile Number</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-phone text-botanical-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="mobileInput" required placeholder="e.g. 03001234567" class="w-full pl-10 pr-4 py-2.5 bg-botanical-50/80 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 focus:bg-white outline-none text-center font-mono text-sm transition">
+                    </div>
                 </div>
                 <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-1">پاسورڈ (Password)</label>
-                    <input type="password" id="passwordInput" required placeholder="••••••••" class="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none dir-ltr text-center font-mono">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-botanical-800 mb-1">Password</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-lock text-botanical-500 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                        <input type="password" id="passwordInput" required placeholder="••••••••" class="w-full pl-10 pr-4 py-2.5 bg-botanical-50/80 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 focus:bg-white outline-none text-center font-mono text-sm transition">
+                    </div>
                 </div>
-                <button type="submit" id="loginBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-bold transition shadow-md flex items-center justify-center gap-2">
-                    <span>لاگ ان کریں</span>
+                <button type="submit" id="loginBtn" class="w-full bg-botanical-700 hover:bg-botanical-800 text-white py-3 rounded-xl font-semibold transition shadow-md flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-spa"></i>
+                    <span>Enter Herbal Portal</span>
                 </button>
             </form>
-            <div id="loginError" class="mt-4 text-xs text-red-600 bg-red-50 p-3 rounded-xl text-center border border-red-200 hidden"></div>
+            <div id="loginError" class="mt-3.5 text-xs text-red-700 bg-red-50 p-3 rounded-xl text-center border border-red-200 hidden"></div>
         </div>
     </div>
 
     <!-- ================= 2. DASHBOARD SECTION ================= -->
     <div id="dashboardSection" class="hidden-section min-h-screen flex flex-col">
-        
+
         <!-- Header -->
-        <header class="bg-indigo-700 text-white p-4 shadow-md flex justify-between items-center sticky top-0 z-50">
-            <div class="flex items-center gap-2">
-                <i class="fa-solid fa-store text-xl"></i>
-                <h1 class="text-lg font-bold" id="headerSellerName">سیلر پورٹل</h1>
+        <header class="bg-botanical-800/95 backdrop-blur text-white px-4 sm:px-6 py-2.5 shadow-md flex justify-between items-center sticky top-0 z-50 border-b border-botanical-700">
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-xl bg-botanical-600 flex items-center justify-center border border-botanical-500/40">
+                    <i class="fa-solid fa-leaf text-emerald-200 text-sm"></i>
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-base font-bold leading-tight" id="headerSellerName">eServices Herbal Products</h1>
+                    <p class="text-[10px] text-emerald-200/80">Pure Herbal Skincare Console</p>
+                </div>
             </div>
             <div class="flex items-center gap-2">
-                <button onclick="enableAudioAndTest()" class="bg-yellow-500 hover:bg-yellow-600 text-black px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 shadow">
-                    <i class="fa-solid fa-bell"></i> ساؤنڈ آن کریں
+                <button onclick="enableAudioAndTest()" class="bg-clay-500 hover:bg-clay-600 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 shadow transition">
+                    <i class="fa-solid fa-bell"></i> <span class="hidden sm:inline">Enable Chime</span>
                 </button>
-                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1">
-                    <i class="fa-solid fa-right-from-bracket"></i> لاگ آؤٹ
+                <button onclick="logout()" class="bg-white/10 hover:bg-red-500/90 text-white px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition border border-white/15">
+                    <i class="fa-solid fa-right-from-bracket"></i> <span class="hidden sm:inline">Sign Out</span>
                 </button>
             </div>
         </header>
 
         <!-- Navigation Tabs -->
-        <nav class="bg-white border-b flex overflow-x-auto justify-around text-sm font-medium shadow-sm sticky top-[57px] z-40">
-            <button onclick="switchTab('profile')" id="tab-profile" class="tab-btn px-4 py-3 border-b-2 border-indigo-600 text-indigo-600 flex items-center gap-2 whitespace-nowrap">
-                <i class="fa-solid fa-user"></i> پروفائل
+        <nav class="bg-white/90 backdrop-blur border-b border-botanical-200 flex overflow-x-auto justify-around text-xs sm:text-sm font-medium shadow-sm sticky top-[53px] z-40">
+            <button onclick="switchTab('profile')" id="tab-profile" class="tab-btn px-4 py-2.5 border-b-2 border-botanical-700 text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-user-check"></i> Profile
             </button>
-            <button onclick="switchTab('generate')" id="tab-generate" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
-                <i class="fa-solid fa-plus-circle"></i> نیا آئٹم
+            <button onclick="switchTab('generate')" id="tab-generate" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-mortar-pestle"></i> New Formulation
             </button>
-            <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
-                <i class="fa-solid fa-boxes-stacked"></i> پراڈکٹس
+            <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-bottle-droplet"></i> Catalog
             </button>
-            <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
-                <i class="fa-solid fa-cart-shopping"></i> آرڈرز
+            <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-basket-shopping"></i> Orders
             </button>
-            <button onclick="switchTab('income')" id="tab-income" class="tab-btn px-4 py-3 text-gray-500 border-b-2 border-transparent hover:text-indigo-600 flex items-center gap-2 whitespace-nowrap">
-                <i class="fa-solid fa-wallet"></i> آمدن (Income)
+            <button onclick="switchTab('income')" id="tab-income" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
+                <i class="fa-solid fa-seedling"></i> Earnings
             </button>
         </nav>
 
-        <!-- Main Content -->
-        <main class="flex-grow p-4 max-w-4xl w-full mx-auto">
-            
+        <!-- Main Content (Wide & Compact) -->
+        <main class="flex-grow px-3 sm:px-5 py-3.5 max-w-[1440px] w-full mx-auto">
+
             <!-- Tab 1: Profile -->
             <section id="content-profile" class="tab-content">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">سیلر / ایڈمن پروفائل کی تفصیلات</h3>
-                    <p class="text-xs text-amber-600 mb-4 bg-amber-50 p-2 rounded-lg border border-amber-200">
-                        <i class="fa-solid fa-info-circle"></i> یاد دہانی: پروفائل کی معلومات میں تبدیلی کا اختیار صرف ایڈمن کے پاس ہے۔
+                <div class="glass-card p-4 sm:p-5 rounded-2xl w-full">
+                    <div class="flex items-center justify-between border-b border-botanical-100 pb-2.5 mb-3">
+                        <h2 class="text-lg font-bold text-botanical-800">Apothecary &amp; Seller Profile</h2>
+                        <span class="text-xs px-3 py-1 rounded-full bg-botanical-100 text-botanical-700 font-semibold">Verified</span>
+                    </div>
+                    <p class="text-xs text-clay-600 mb-3.5 bg-clay-100 px-3.5 py-2 rounded-xl border border-clay-500/20 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <span>Profile details are read-only. Contact the administrator to update registered seller records.</span>
                     </p>
-                    <div class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
                         <div>
-                            <label class="text-xs text-gray-500">نام (Name)</label>
-                            <input type="text" id="profName" readonly class="w-full mt-1 p-2.5 bg-gray-100 border rounded-xl font-bold text-gray-700">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-gray-500">Seller / Brand Name</label>
+                            <input type="text" id="profName" readonly class="w-full mt-1 px-3 py-2 bg-botanical-50 border border-botanical-200 rounded-xl font-semibold text-sm text-botanical-900">
                         </div>
                         <div>
-                            <label class="text-xs text-gray-500">واٹس ایپ / موبائل نمبر (Mobile)</label>
-                            <input type="text" id="profWhatsapp" readonly class="w-full mt-1 p-2.5 bg-gray-100 border rounded-xl dir-ltr text-left font-semibold text-gray-700">
+                            <label class="text-xs font-semibold uppercase tracking-wider text-gray-500">WhatsApp / Mobile</label>
+                            <input type="text" id="profWhatsapp" readonly class="w-full mt-1 px-3 py-2 bg-botanical-50 border border-botanical-200 rounded-xl font-mono font-semibold text-sm text-botanical-900">
                         </div>
                         <div>
-                            <label class="text-xs text-gray-500">ایڈریس / شہر (City)</label>
-                            <textarea id="profAddress" readonly rows="2" class="w-full mt-1 p-2.5 bg-gray-100 border rounded-xl font-medium text-gray-700"></textarea>
+                            <label class="text-xs font-semibold uppercase tracking-wider text-gray-500">City / Dispatch Address</label>
+                            <input type="text" id="profAddress" readonly class="w-full mt-1 px-3 py-2 bg-botanical-50 border border-botanical-200 rounded-xl font-medium text-sm text-botanical-900">
                         </div>
                     </div>
                 </div>
@@ -121,103 +348,118 @@
 
             <!-- Tab 2: Generate Product -->
             <section id="content-generate" class="tab-content hidden-section">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">نئی ہربل پراڈکٹ شامل کریں</h3>
-                    
-                    <form id="productForm" class="space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">پراڈکٹ ID (خودکار)</label>
-                                <input type="text" id="prodAutoId" readonly class="w-full p-2.5 bg-gray-100 border rounded-xl font-bold dir-ltr text-left">
+                <div class="glass-card p-4 sm:p-5 rounded-2xl w-full">
+                    <div class="flex items-center justify-between border-b border-botanical-100 pb-2.5 mb-3.5">
+                        <h2 class="text-lg font-bold text-botanical-800">Add New Herbal Skincare Product</h2>
+                        <span class="text-[11px] text-botanical-600 font-semibold hidden sm:inline">Compact Wide Layout</span>
+                    </div>
+
+                    <form id="productForm" class="space-y-3.5">
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+                            <!-- Left Column: Core Fields -->
+                            <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Product ID</label>
+                                    <input type="text" id="prodAutoId" readonly class="w-full px-3 py-2 bg-botanical-50 border border-botanical-200 rounded-xl font-mono font-bold text-sm text-botanical-800">
+                                </div>
+                                <div class="sm:col-span-1 md:col-span-3">
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Product Name</label>
+                                    <input type="text" id="prodName" required placeholder="e.g. Neem &amp; Rosehip Radiance Cleanser" class="w-full px-3 py-2 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 outline-none bg-white text-sm">
+                                </div>
+                                <div class="sm:col-span-2 md:col-span-4">
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Botanical Ingredients &amp; Benefits</label>
+                                    <textarea id="prodDescription" required rows="2" placeholder="Describe key herbs, skin type suitability, volume, and usage instructions..." class="w-full px-3 py-2 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 outline-none bg-white text-sm"></textarea>
+                                </div>
+                                <div class="sm:col-span-1 md:col-span-2">
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Your Payout Price (PKR)</label>
+                                    <input type="number" id="prodSellerPrice" required min="0" step="any" placeholder="e.g. 850" oninput="updatePriceCalculation()" class="w-full px-3 py-2 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 outline-none bg-white text-sm">
+                                </div>
+                                <div class="sm:col-span-1 md:col-span-2">
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Platform Fee (EShare)</label>
+                                    <input type="number" id="prodEsharePrice" value="0" required min="0" step="any" placeholder="e.g. 150" oninput="updatePriceCalculation()" class="w-full px-3 py-2 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 outline-none bg-white text-sm">
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">پراڈکٹ کا نام</label>
-                                <input type="text" id="prodName" required placeholder="مثلاً: Herbal Face Wash" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
-                            </div>
-                            <div class="md:col-span-2">
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">پراڈکٹ کی ڈسکرپشن</label>
-                                <textarea id="prodDescription" required rows="3" placeholder="پراڈکٹ کی مختصر تفصیل لکھیں" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">آپ کے پراڈکٹ کی قیمت (روپے)</label>
-                                <input type="number" id="prodSellerPrice" required placeholder="مثلاً: 300" oninput="updatePriceCalculation()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-gray-600 mb-1">پلیٹ فارم فیس (EShare)</label>
-                                <input type="number" id="prodEsharePrice" value="0" required placeholder="مثلاً: 100" oninput="updatePriceCalculation()" class="w-full p-2.5 border rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
-                            </div>
-                            <div class="md:col-span-2">
-                                <div class="mt-2 text-xs text-gray-500 bg-indigo-50 p-3 rounded-xl border border-indigo-100 space-y-1">
-                                    <p>آپ کی حاصل کردہ رقم: <span id="calcSellerPrice" class="font-bold text-green-600">0</span> روپے</p>
-                                    <p>پلیٹ فارم فیس (EShare): <span id="calcEsharePrice" class="font-bold text-indigo-600">0</span> روپے</p>
-                                    <p class="border-t pt-1 font-bold text-gray-800">ڈسپلے پرائس (ڈیٹابیس کے لیے): <span id="calcTotalPrice" class="text-indigo-700">0</span> روپے</p>
+
+                            <!-- Right Column: Pricing Summary + Photo -->
+                            <div class="lg:col-span-4 space-y-2.5 bg-botanical-50/80 p-3.5 rounded-2xl border border-botanical-200">
+                                <div class="grid grid-cols-3 gap-2 text-center text-xs">
+                                    <div class="bg-white p-2 rounded-xl border border-botanical-100">
+                                        <span class="text-[10px] text-gray-500 block">Payout</span>
+                                        <span id="calcSellerPrice" class="font-bold text-botanical-700 text-sm">0</span>
+                                    </div>
+                                    <div class="bg-white p-2 rounded-xl border border-botanical-100">
+                                        <span class="text-[10px] text-gray-500 block">EShare</span>
+                                        <span id="calcEsharePrice" class="font-bold text-clay-600 text-sm">0</span>
+                                    </div>
+                                    <div class="bg-botanical-700 text-white p-2 rounded-xl">
+                                        <span class="text-[10px] text-emerald-100 block">Display</span>
+                                        <span id="calcTotalPrice" class="font-bold text-sm">0</span>
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Product Packaging / Bottle Photo</label>
+                                    <input type="file" id="imageInput" accept="image/*" class="w-full text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-botanical-100 file:text-botanical-800 hover:file:bg-botanical-200 cursor-pointer">
+                                </div>
+
+                                <div id="cropArea" class="hidden-section">
+                                    <div class="cropper-container-box">
+                                        <img id="imageToCrop" class="max-w-full" alt="Crop preview">
+                                    </div>
+                                    <button type="button" onclick="cropImage()" class="mt-2 bg-botanical-800 hover:bg-botanical-900 text-white text-xs px-3 py-1.5 rounded-xl transition flex items-center gap-1.5">
+                                        <i class="fa-solid fa-crop-simple"></i> Apply Crop (WebP)
+                                    </button>
+                                </div>
+                                <div id="croppedPreview" class="hidden-section flex items-center gap-3">
+                                    <img id="previewImg" class="w-16 h-16 object-contain rounded-xl border border-botanical-200 bg-white p-1 shrink-0" alt="Cropped product">
+                                    <p class="text-xs text-botanical-700 font-semibold">Ready to Upload (WebP)</p>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Image Cropping Section -->
-                        <div class="border-t pt-4">
-                            <label class="block text-xs font-semibold text-gray-600 mb-2">پراڈکٹ کی تصویر منتخب کریں</label>
-                            <input type="file" id="imageInput" accept="image/*" class="w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
-                            
-                            <div id="cropArea" class="mt-4 hidden-section">
-                                <div class="cropper-container-box">
-                                    <img id="imageToCrop" class="max-w-full">
-                                </div>
-                                <button type="button" onclick="cropImage()" class="mt-2 bg-gray-800 hover:bg-black text-white text-xs px-4 py-2 rounded-xl transition">
-                                    <i class="fa-solid fa-crop-simple"></i> تصویر کراپ کریں
-                                </button>
-                            </div>
-                            <div id="croppedPreview" class="mt-3 hidden-section">
-                                <p class="text-xs text-green-600 mb-1 font-semibold">پیش نظارہ (Ready to Upload - WebP Format):</p>
-                                <img id="previewImg" class="max-w-[200px] max-h-[200px] object-contain rounded-xl border shadow-sm">
-                            </div>
+                        <div class="flex justify-end pt-1">
+                            <button type="submit" id="btnSaveProd" class="w-full sm:w-auto sm:min-w-[260px] bg-botanical-700 hover:bg-botanical-800 text-white px-6 py-2.5 rounded-xl font-bold text-sm shadow-md transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-plus-circle"></i>
+                                <span>Publish Herbal Product</span>
+                            </button>
                         </div>
-
-                        <button type="submit" id="btnSaveProd" class="w-full bg-green-600 hover:bg-green-700 text-white py-3 rounded-xl font-bold shadow-md transition flex items-center justify-center gap-2">
-                            <span>پراڈکٹ محفوظ کریں</span>
-                        </button>
                     </form>
                 </div>
             </section>
 
             <!-- Tab 3: Products List -->
             <section id="content-products" class="tab-content hidden-section">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">آپ کی موجودہ ہربل پراڈکٹس</h3>
-                    <div id="productsList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <!-- Dynamic Products -->
-                    </div>
+                <div class="glass-card p-4 sm:p-5 rounded-2xl w-full">
+                    <h2 class="text-lg font-bold mb-3 border-b border-botanical-100 pb-2.5 text-botanical-800">Your Herbal Skincare Catalog</h2>
+                    <div id="productsList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
                 </div>
             </section>
 
             <!-- Tab 4: Orders Management -->
             <section id="content-orders" class="tab-content hidden-section">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
-                    <h3 class="text-xl font-bold mb-4 border-b pb-2 text-indigo-700">موصول شدہ آرڈرز</h3>
-                    <div id="ordersList" class="space-y-4">
-                        <!-- Dynamic Orders -->
-                    </div>
+                <div class="glass-card p-4 sm:p-5 rounded-2xl w-full">
+                    <h2 class="text-lg font-bold mb-3 border-b border-botanical-100 pb-2.5 text-botanical-800">Incoming Skincare Orders</h2>
+                    <div id="ordersList" class="grid grid-cols-1 lg:grid-cols-2 gap-3.5"></div>
                 </div>
             </section>
 
             <!-- Tab 5: Income Dashboard -->
             <section id="content-income" class="tab-content hidden-section">
-                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 space-y-6">
-                    <h3 class="text-xl font-bold border-b pb-2 text-indigo-700">آمدن کی تفصیلات (Income Calculation)</h3>
-                    
+                <div class="glass-card p-4 sm:p-5 rounded-2xl w-full space-y-4">
+                    <h2 class="text-lg font-bold border-b border-botanical-100 pb-2.5 text-botanical-800">Earnings Overview</h2>
+
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <div class="bg-indigo-50 p-4 rounded-2xl border border-indigo-100">
-                            <p class="text-xs text-indigo-600 font-semibold">کل موصول شدہ آرڈرز</p>
-                            <p class="text-2xl font-bold text-indigo-900 mt-1" id="incTotalOrders">0</p>
+                        <div class="bg-botanical-50 p-4 rounded-2xl border border-botanical-200">
+                            <p class="text-xs text-botanical-700 font-semibold uppercase tracking-wider">Total Orders</p>
+                            <p class="text-2xl font-bold text-botanical-900 mt-1" id="incTotalOrders">0</p>
                         </div>
-                        <div class="bg-amber-50 p-4 rounded-2xl border border-amber-100">
-                            <p class="text-xs text-amber-600 font-semibold">پلیٹ فارم فیس (EShare)</p>
-                            <p class="text-2xl font-bold text-amber-900 mt-1" id="incPlatformFee">Rs. 0</p>
+                        <div class="bg-clay-100 p-4 rounded-2xl border border-clay-500/25">
+                            <p class="text-xs text-clay-600 font-semibold uppercase tracking-wider">Platform Fee (EShare)</p>
+                            <p class="text-2xl font-bold text-clay-600 mt-1" id="incPlatformFee">Rs. 0</p>
                         </div>
-                        <div class="bg-green-50 p-4 rounded-2xl border border-green-100">
-                            <p class="text-xs text-green-600 font-semibold">آپ کی صافی آمدن (Net Income)</p>
-                            <p class="text-2xl font-bold text-green-900 mt-1" id="incNetSeller">Rs. 0</p>
+                        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+                            <p class="text-xs text-emerald-800 font-semibold uppercase tracking-wider">Net Seller Earnings</p>
+                            <p class="text-2xl font-bold text-emerald-900 mt-1" id="incNetSeller">Rs. 0</p>
                         </div>
                     </div>
                 </div>
@@ -227,36 +469,36 @@
     </div>
 
     <!-- Edit Product Modal -->
-    <div id="editModal" class="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4 hidden-section">
-        <div class="bg-white p-6 rounded-2xl max-w-md w-full">
-            <h3 class="text-lg font-bold mb-4">پراڈکٹ میں ترمیم کریں</h3>
-            <div class="space-y-3 text-sm">
+    <div id="editModal" class="fixed inset-0 bg-botanical-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden-section">
+        <div class="glass-card p-5 rounded-3xl max-w-lg w-full">
+            <h3 class="text-lg font-bold mb-3 text-botanical-900">Edit Herbal Formulation</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 <input type="hidden" id="editKey">
-                <div>
-                    <label class="block text-xs text-gray-500 mb-1">نام</label>
-                    <input type="text" id="editName" class="w-full p-2 border rounded-xl">
+                <div class="sm:col-span-2">
+                    <label class="block text-xs text-gray-500 mb-1">Product Name</label>
+                    <input type="text" id="editName" class="w-full p-2.5 border border-botanical-200 rounded-xl bg-white">
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-500 mb-1">رنگ</label>
-                    <input type="text" id="editColour" class="w-full p-2 border rounded-xl">
+                    <label class="block text-xs text-gray-500 mb-1">Shade / Tint</label>
+                    <input type="text" id="editColour" class="w-full p-2.5 border border-botanical-200 rounded-xl bg-white">
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-500 mb-1">سائز</label>
-                    <input type="text" id="editSize" class="w-full p-2 border rounded-xl">
+                    <label class="block text-xs text-gray-500 mb-1">Volume / Size</label>
+                    <input type="text" id="editSize" class="w-full p-2.5 border border-botanical-200 rounded-xl bg-white">
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-500 mb-1">آپ کی رقم (روپے)</label>
-                    <input type="number" id="editSellerPrice" class="w-full p-2 border rounded-xl">
+                    <label class="block text-xs text-gray-500 mb-1">Your Payout (PKR)</label>
+                    <input type="number" id="editSellerPrice" min="0" step="any" class="w-full p-2.5 border border-botanical-200 rounded-xl bg-white">
                 </div>
                 <div>
-                    <label class="block text-xs text-gray-500 mb-1">پلیٹ فارم فیس (EShare)</label>
-                    <input type="number" id="editEsharePrice" class="w-full p-2 border rounded-xl">
+                    <label class="block text-xs text-gray-500 mb-1">Platform Fee (EShare)</label>
+                    <input type="number" id="editEsharePrice" min="0" step="any" class="w-full p-2.5 border border-botanical-200 rounded-xl bg-white">
                 </div>
             </div>
-            <div class="mt-6 flex justify-end gap-2">
-                <button onclick="closeEditModal()" class="px-4 py-2 bg-gray-200 rounded-xl text-xs font-semibold">منسوخ کریں</button>
-                <button onclick="saveProductEdit()" id="btnSaveEdit" class="px-4 py-2 bg-indigo-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1">
-                    <span>محفوظ کریں</span>
+            <div class="mt-5 flex justify-end gap-2">
+                <button onclick="closeEditModal()" class="px-4 py-2 bg-botanical-100 text-botanical-800 rounded-xl text-xs font-semibold hover:bg-botanical-200 transition">Cancel</button>
+                <button onclick="saveProductEdit()" id="btnSaveEdit" class="px-4 py-2 bg-botanical-700 hover:bg-botanical-800 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition">
+                    <span>Save Changes</span>
                 </button>
             </div>
         </div>
@@ -268,8 +510,45 @@
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
 
     <script>
+        // ================= GARDEN PETALS GENERATOR =================
+        (function initGardenPetals() {
+            const layer = document.getElementById("gardenPetalsLayer");
+            if (!layer) return;
+
+            const petalSVGs = [
+                `<svg viewBox="0 0 32 32" width="26" height="26"><path fill="#bbf7d0" d="M16 3C11 10 8 16 16 29C24 16 21 10 16 3Z"/></svg>`,
+                `<svg viewBox="0 0 32 32" width="24" height="24"><path fill="#fbcfe8" d="M16 4C10 10 9 18 16 28C23 18 22 10 16 4Z"/></svg>`,
+                `<svg viewBox="0 0 32 32" width="28" height="28"><circle cx="16" cy="10" r="5" fill="#fef08a"/><circle cx="22" cy="16" r="5" fill="#fef9c3"/><circle cx="16" cy="22" r="5" fill="#fde047"/><circle cx="10" cy="16" r="5" fill="#fef9c3"/><circle cx="16" cy="16" r="4" fill="#f59e0b"/></svg>`,
+                `<svg viewBox="0 0 32 32" width="25" height="25"><path fill="#86efac" d="M4 26C8 12 18 6 28 6C26 18 18 26 4 26Z"/></svg>`
+            ];
+
+            const count = 24;
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement("div");
+                el.className = "garden-petal";
+                el.innerHTML = petalSVGs[i % petalSVGs.length];
+
+                const left = (i * 4.3 + (i % 3) * 1.8) % 100;
+                const duration = 9 + (i % 7) * 2.1;
+                const delay = -(i * 1.35);
+                const swayX = (i % 2 === 0 ? 1 : -1) * (32 + (i % 5) * 16);
+                const scale = 0.72 + (i % 4) * 0.18;
+                const opacity = 0.58 + (i % 3) * 0.14;
+
+                el.style.left = `${left}%`;
+                el.style.animationDuration = `${duration}s`;
+                el.style.animationDelay = `${delay}s`;
+                el.style.setProperty("--sway-x", `${swayX}px`);
+                el.style.setProperty("--petal-scale", scale.toFixed(2));
+                el.style.setProperty("--petal-opacity", opacity.toFixed(2));
+
+                layer.appendChild(el);
+            }
+        })();
+
         const CLOUDINARY_URL = "https://api.cloudinary.com/v1_1/dplro7rrh/image/upload";
         const CLOUDINARY_UPLOAD_PRESET = "aip79mfm";
+        const DEFAULT_HERBAL_IMAGE = "https://res.cloudinary.com/dplro7rrh/image/upload/v1784826137/r61raxkoibm246xnbszu.webp";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDhBSYrjhZMTtIQbGox7GRwyQgD_zpieAU",
@@ -281,162 +560,186 @@
         if (!firebase.apps.length) {
             firebase.initializeApp(firebaseConfig);
         }
-        
+
         const db = firebase.database();
         const auth = firebase.auth();
 
-        // موبائل براؤزرز اور نارمل ویو میں سیشن کو برقرار رکھنے کے لیے پرسسٹینس سیٹ کی گئی ہے
         auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch((error) => {
-            console.error("Auth persistence error: ", error);
+            console.error("Auth persistence error:", error);
         });
 
         let currentSeller = null;
         let currentUserMobile = "";
         let cropper = null;
         let croppedBlobData = null;
-        let finalImageUrl = "https://res.cloudinary.com/dplro7rrh/image/upload/v1784826137/r61raxkoibm246xnbszu.webp";
         let knownOrders = new Set();
         let isFirstLoad = true;
+        let ordersListenerAttached = false;
 
-        // Reusable Loading Spinner Generator
-        function getLoadingHTML(text = "ڈیٹا لوڈ ہو رہا ہے...") {
+        function setBotanicalLoading(active, title = "Infusing Botanical Data", subtitle = "Communicating with Firebase...") {
+            const overlay = document.getElementById("botanicalLoader");
+            const titleEl = document.getElementById("loaderTitle");
+            const subEl = document.getElementById("loaderSubtitle");
+            if (!overlay) return;
+            if (active) {
+                titleEl.textContent = title;
+                subEl.textContent = subtitle;
+                overlay.classList.remove("hidden-section");
+            } else {
+                overlay.classList.add("hidden-section");
+            }
+        }
+
+        function getLoadingHTML(text = "Harvesting records from database...") {
             return `
                 <div class="flex flex-col items-center justify-center p-8 space-y-3 col-span-full">
-                    <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600"></i>
-                    <p class="text-xs text-gray-500 font-semibold animate-pulse">${text}</p>
+                    <div class="w-12 h-12 rounded-2xl bg-botanical-100 text-botanical-700 flex items-center justify-center leaf-orbit">
+                        <i class="fa-solid fa-leaf text-xl"></i>
+                    </div>
+                    <p class="text-xs text-botanical-700 font-semibold">${escapeHtml(text)}</p>
+                    <div class="w-40 h-1.5 rounded-full bg-botanical-100 shimmer-track"></div>
                 </div>
             `;
         }
 
         function cleanVal(str) {
-            if (typeof str === 'string') {
-                return str.replace(/["']/g, '').trim();
+            if (typeof str === "string") {
+                return str.replace(/["']/g, "").trim();
             }
             return str || "";
         }
 
-        document.addEventListener("visibilitychange", function() {
-            if (document.visibilityState === 'visible') {
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function isCurrentSellerMatch(sellerVal, sellerMobileVal) {
+            if (!currentSeller) return false;
+            const cleanSeller = cleanVal(sellerVal).toLowerCase();
+            const cleanSellerMob = cleanVal(sellerMobileVal);
+            const currentName = cleanVal(currentSeller.Name).toLowerCase();
+            const currentMobile = cleanVal(currentUserMobile);
+            return (
+                (cleanSeller && currentName && cleanSeller === currentName) ||
+                (cleanSellerMob && currentMobile && cleanSellerMob === currentMobile)
+            );
+        }
+
+        document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") {
                 firebase.database().goOnline();
             }
         });
 
-        // ================= AUTHENTICATION (SUPERVISORS, ADMINISTRATOR & 03011471019) =================
-        window.handleLogin = async function(e) {
-            if(e) e.preventDefault();
+        // ================= AUTHENTICATION =================
+        window.handleLogin = async function (e) {
+            if (e) e.preventDefault();
 
-            const rawMobile = document.getElementById('mobileInput').value;
-            const mobileInput = rawMobile.replace(/[^0-9]/g, '').trim(); 
-            const passInput = document.getElementById('passwordInput').value.trim();
-            const loginBtn = document.getElementById('loginBtn');
-            const errDiv = document.getElementById('loginError');
+            const rawMobile = document.getElementById("mobileInput").value;
+            const mobileInput = rawMobile.replace(/[^0-9]/g, "").trim();
+            const passInput = document.getElementById("passwordInput").value.trim();
+            const loginBtn = document.getElementById("loginBtn");
+            const errDiv = document.getElementById("loginError");
 
-            errDiv.classList.add('hidden');
-            errDiv.innerHTML = '';
+            errDiv.classList.add("hidden");
+            errDiv.innerHTML = "";
 
             if (!mobileInput || !passInput) {
-                showError("براہ کرم صحیح نمبر اور پاسورڈ درج کریں۔");
+                showError("Please enter a valid mobile number and password.");
                 return;
             }
 
-            loginBtn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> تصدیق کی جا رہی ہے...`;
+            const originalBtnHtml = loginBtn.innerHTML;
+            loginBtn.innerHTML = `<i class="fa-solid fa-leaf leaf-orbit"></i> Verifying credentials...`;
             loginBtn.disabled = true;
+            setBotanicalLoading(true, "Opening Herbal Vault", "Authenticating your seller session...");
 
             const formattedEmail = mobileInput + "@gmail.com";
+            let timedOut = false;
+
+            const loginTimeout = setTimeout(() => {
+                timedOut = true;
+                loginBtn.innerHTML = originalBtnHtml;
+                loginBtn.disabled = false;
+                setBotanicalLoading(false);
+                showError("Sign-in is taking longer than expected. Please check your connection and try again.");
+            }, 15000);
 
             try {
-                // سکیورٹی اور موبائل براؤزرز کے لیے سیف ٹائم آؤٹ (15 سیکنڈ)
-                let loginTimeout = setTimeout(() => {
-                    loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
-                    loginBtn.disabled = false;
-                    showError("لاگ ان کا عمل سست یا بلاک ہو گیا ہے۔ براہ کرم نیٹ ورک چیک کر کے دوبارہ کوشش کریں۔");
-                }, 15000);
+                await auth.signInWithEmailAndPassword(formattedEmail, passInput);
+                if (timedOut) return;
 
-                const userCredential = await auth.signInWithEmailAndPassword(formattedEmail, passInput);
                 const allowedSpecialMobile = "03011471019";
-                
-                db.ref('Users/' + mobileInput).once('value', (snapshot) => {
-                    clearTimeout(loginTimeout);
-                    loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
-                    loginBtn.disabled = false;
+                const snapshot = await db.ref("Users/" + mobileInput).once("value");
+                clearTimeout(loginTimeout);
+                if (timedOut) return;
 
-                    if (snapshot.exists()) {
-                        const userData = snapshot.val();
-                        const accountType = cleanVal(userData.AccountType || userData.UserType).toLowerCase();
-                        const isAllowedRole = (
-                            accountType === 'admin' ||
-                            accountType === 'administrator' ||
-                            accountType === 'supervisor' ||
-                            accountType === 'supervisors'
-                        );
-                        const isSpecialUser = (mobileInput === allowedSpecialMobile);
-                        
-                        if (isAllowedRole || isSpecialUser) {
-                            currentUserMobile = mobileInput;
-                            fetchSellerProfile(mobileInput, userData);
-                        } else {
-                            auth.signOut();
-                            showError("آپ کو اس پورٹل پر لاگ ان کی اجازت نہیں ہے۔ صرف سپروائزرز، ایڈمنسٹریٹر یا مجاز صارف لاگ ان کر سکتے ہیں۔");
-                        }
+                if (snapshot.exists()) {
+                    const userData = snapshot.val();
+                    const accountType = cleanVal(userData.AccountType || userData.UserType).toLowerCase();
+                    const isAllowedRole = ["admin", "administrator", "supervisor", "supervisors"].includes(accountType);
+                    const isSpecialUser = mobileInput === allowedSpecialMobile;
+
+                    if (isAllowedRole || isSpecialUser) {
+                        currentUserMobile = mobileInput;
+                        fetchSellerProfile(mobileInput, userData);
                     } else {
-                        if (mobileInput === allowedSpecialMobile) {
-                            currentUserMobile = mobileInput;
-                            fetchSellerProfile(mobileInput, { SellerName: 'پورٹل صارف', City: 'N/A' });
-                        } else {
-                            auth.signOut();
-                            showError("آپ کا اکاؤنٹ سپروائزر یا ایڈمنسٹریٹر کے طور پر رجسٹرڈ نہیں ہے، اس لیے لاگ ان کی اجازت نہیں ہے۔");
-                        }
+                        await auth.signOut();
+                        showError("Access denied. Only supervisors, administrators, or authorized accounts may sign in.");
                     }
-                }, (error) => {
-                    clearTimeout(loginTimeout);
-                    loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
-                    loginBtn.disabled = false;
-                    showError("ڈیٹابیس ڈیٹا پڑھنے میں مسئلہ: " + error.message);
-                });
-
+                } else if (mobileInput === allowedSpecialMobile) {
+                    currentUserMobile = mobileInput;
+                    fetchSellerProfile(mobileInput, { SellerName: "Portal User", City: "N/A" });
+                } else {
+                    await auth.signOut();
+                    showError("Your account is not registered as a supervisor or administrator.");
+                }
             } catch (error) {
-                loginBtn.innerHTML = `<span>لاگ ان کریں</span>`;
-                loginBtn.disabled = false;
-                
-                let msg = "لاگ ان ناکام ہوا: ";
-                if (error.code === 'auth/wrong-password') msg += "پاسورڈ غلط ہے۔";
-                else if (error.code === 'auth/user-not-found') msg += "یہ موبائل نمبر رجسٹرڈ نہیں ہے۔";
-                else if (error.code === 'auth/invalid-email') msg += "موبایل نمبر کا فارمیٹ غلط ہے۔";
+                clearTimeout(loginTimeout);
+                if (timedOut) return;
+                let msg = "Sign-in failed: ";
+                if (error.code === "auth/wrong-password") msg += "Incorrect password.";
+                else if (error.code === "auth/user-not-found") msg += "Mobile number is not registered.";
+                else if (error.code === "auth/invalid-email") msg += "Invalid mobile number format.";
                 else msg += error.message;
-
                 showError(msg);
+            } finally {
+                clearTimeout(loginTimeout);
+                loginBtn.innerHTML = originalBtnHtml;
+                loginBtn.disabled = false;
+                setBotanicalLoading(false);
             }
         };
 
         function fetchSellerProfile(mobile, userData) {
-            const sellerNameVal = cleanVal(userData.SellerName) || cleanVal(userData.UserName) || cleanVal(userData.Name) || "پورٹل صارف";
-            const cityVal = cleanVal(userData.City) || "N/A";
-            const mobileVal = cleanVal(userData.Mobile) || mobile;
-
             currentSeller = {
-                Name: sellerNameVal,
-                WhatsApp: mobileVal,
-                Address: cityVal,
+                Name: cleanVal(userData.SellerName) || cleanVal(userData.UserName) || cleanVal(userData.Name) || "Portal User",
+                WhatsApp: cleanVal(userData.Mobile) || mobile,
+                Address: cleanVal(userData.City) || "N/A",
                 id: mobile
             };
-
             initDashboard();
         }
 
         function showError(msg) {
-            const errDiv = document.getElementById('loginError');
-            errDiv.innerHTML = msg;
-            errDiv.classList.remove('hidden');
+            const errDiv = document.getElementById("loginError");
+            errDiv.textContent = msg;
+            errDiv.classList.remove("hidden");
         }
 
         function initDashboard() {
-            document.getElementById('loginSection').classList.add('hidden-section');
-            document.getElementById('dashboardSection').classList.remove('hidden-section');
+            document.getElementById("loginSection").classList.add("hidden-section");
+            document.getElementById("dashboardSection").classList.remove("hidden-section");
 
-            document.getElementById('headerSellerName').textContent = currentSeller.Name;
-            document.getElementById('profName').value = currentSeller.Name;
-            document.getElementById('profWhatsapp').value = currentSeller.WhatsApp || currentUserMobile;
-            document.getElementById('profAddress').value = currentSeller.Address || 'N/A';
+            document.getElementById("headerSellerName").textContent = currentSeller.Name;
+            document.getElementById("profName").value = currentSeller.Name;
+            document.getElementById("profWhatsapp").value = currentSeller.WhatsApp || currentUserMobile;
+            document.getElementById("profAddress").value = currentSeller.Address || "N/A";
 
             generateAutoProductId();
             requestNotificationPermission();
@@ -449,43 +752,36 @@
             }
         }
 
-        window.enableAudioAndTest = function() {
-            const audio = document.getElementById('pianoSound');
+        window.enableAudioAndTest = function () {
+            const audio = document.getElementById("pianoSound");
             if (audio) {
                 audio.play().then(() => {
-                    showToastNotification("ساؤنڈ آن ہے!", "نیا آرڈر موصول ہونے پر نوٹیفکیشن ساؤنڈ پلے ہوگا۔");
-                }).catch(e => {
-                    alert("ساؤنڈ فعال نہیں ہو سکا: " + e.message);
+                    showToastNotification("Chime Enabled", "You will hear a gentle chime when new skincare orders arrive.");
+                }).catch((e) => {
+                    alert("Could not play chime: " + e.message);
                 });
             }
             requestNotificationPermission();
         };
 
         function startRealtimeOrderListener() {
-            db.ref('Orders').on('value', (snapshot) => {
-                if (!snapshot.exists()) return;
+            if (ordersListenerAttached) return;
+            ordersListenerAttached = true;
 
+            db.ref("Orders").on("value", (snapshot) => {
+                if (!snapshot.exists() || !currentSeller) return;
                 const allOrders = snapshot.val();
-                
-                for (let phoneKey in allOrders) {
-                    const userOrders = allOrders[phoneKey];
-                    for (let orderKey in userOrders) {
+
+                for (const phoneKey in allOrders) {
+                    const userOrders = allOrders[phoneKey] || {};
+                    for (const orderKey in userOrders) {
                         const order = userOrders[orderKey];
-                        if (order) {
-                            const cleanSeller = cleanVal(order.Seller);
-                            const cleanSellerMobile = cleanVal(order.SellerMobile);
-                            const currentName = cleanVal(currentSeller.Name);
-                            const currentMobile = cleanVal(currentUserMobile);
-
-                            if (cleanSeller === currentName || cleanSellerMobile === currentMobile || (cleanSeller && currentName && cleanSeller.toLowerCase() === currentName.toLowerCase())) {
-                                const uniqueOrderKey = `${phoneKey}_${orderKey}`;
-
-                                if (!knownOrders.has(uniqueOrderKey)) {
-                                    knownOrders.add(uniqueOrderKey);
-
-                                    if (!isFirstLoad) {
-                                        triggerOrderNotification(order);
-                                    }
+                        if (order && isCurrentSellerMatch(order.Seller, order.SellerMobile)) {
+                            const uniqueOrderKey = `${phoneKey}_${orderKey}`;
+                            if (!knownOrders.has(uniqueOrderKey)) {
+                                knownOrders.add(uniqueOrderKey);
+                                if (!isFirstLoad) {
+                                    triggerOrderNotification(order);
                                 }
                             }
                         }
@@ -496,80 +792,69 @@
         }
 
         function triggerOrderNotification(order) {
-            const audio = document.getElementById('pianoSound');
+            const audio = document.getElementById("pianoSound");
             if (audio) {
                 audio.currentTime = 0;
-                let playPromise = audio.play();
-                if (playPromise !== undefined) {
-                    playPromise.catch(e => console.log("Audio Error: ", e));
-                }
+                audio.play().catch((e) => console.log("Audio error:", e));
             }
 
-            const title = "🚨 نیا آرڈر موصول ہوا ہے!";
-            const bodyText = `خریدار: ${cleanVal(order.Name)}\nتفصیل: ${cleanVal(order.Description) || 'آرڈر'}\nرقم: Rs. ${cleanVal(order.TotalAmount)}`;
+            const title = "New Herbal Order Received";
+            const bodyText = `Buyer: ${cleanVal(order.Name) || "Guest"}\nItem: ${cleanVal(order.Description) || "Skincare Order"}\nTotal: Rs. ${cleanVal(order.TotalAmount)}`;
 
             if ("Notification" in window && Notification.permission === "granted") {
                 new Notification(title, { body: bodyText });
             }
-
             showToastNotification(title, bodyText);
         }
 
         function showToastNotification(title, message) {
-            const toast = document.createElement('div');
-            toast.className = "fixed top-5 left-1/2 transform -translate-x-1/2 bg-indigo-900 text-white p-4 rounded-2xl shadow-2xl z-50 flex items-center gap-4 min-w-[300px] border border-indigo-400 animate-bounce";
+            const toast = document.createElement("div");
+            toast.className = "fixed top-5 left-1/2 -translate-x-1/2 bg-botanical-900 text-white p-4 rounded-2xl shadow-2xl z-[110] flex items-center gap-3.5 min-w-[300px] border border-emerald-400/40";
             toast.innerHTML = `
-                <div class="bg-indigo-600 p-3 rounded-xl">
-                    <i class="fa-solid fa-bell text-xl text-yellow-300"></i>
+                <div class="bg-botanical-600 p-2.5 rounded-xl">
+                    <i class="fa-solid fa-leaf text-lg text-emerald-200"></i>
                 </div>
-                <div class="text-right">
-                    <p class="font-bold text-sm">${title}</p>
-                    <p class="text-xs text-indigo-200 mt-1 whitespace-pre-line">${message}</p>
+                <div class="text-left">
+                    <p class="font-bold text-sm">${escapeHtml(title)}</p>
+                    <p class="text-xs text-emerald-100/90 mt-0.5 whitespace-pre-line">${escapeHtml(message)}</p>
                 </div>
             `;
-
             document.body.appendChild(toast);
-            setTimeout(() => { toast.remove(); }, 6000);
+            setTimeout(() => toast.remove(), 6000);
         }
 
         function generateAutoProductId() {
-            document.getElementById('prodAutoId').value = "لوڈ ہو رہا ہے...";
-            db.ref('Shop/Herbal').once('value', (snapshot) => {
+            const idInput = document.getElementById("prodAutoId");
+            idInput.value = "Generating...";
+            db.ref("Shop/Herbal").once("value", (snapshot) => {
                 let nextNum = 1;
                 if (snapshot.exists()) {
-                    const products = snapshot.val();
-                    nextNum = Object.keys(products).length + 1;
+                    nextNum = Object.keys(snapshot.val()).length + 1;
                 }
-                document.getElementById('prodAutoId').value = `HB${String(nextNum).padStart(3, '0')}`;
+                idInput.value = `HB${String(nextNum).padStart(3, "0")}`;
             });
         }
 
-        window.updatePriceCalculation = function() {
-            const sellerPrice = parseFloat(document.getElementById('prodSellerPrice').value) || 0;
-            const esharePrice = parseFloat(document.getElementById('prodEsharePrice').value) || 0;
-            const totalPrice = sellerPrice + esharePrice;
+        window.updatePriceCalculation = function () {
+            const sellerPrice = parseFloat(document.getElementById("prodSellerPrice").value) || 0;
+            const esharePrice = parseFloat(document.getElementById("prodEsharePrice").value) || 0;
+            document.getElementById("calcSellerPrice").textContent = sellerPrice;
+            document.getElementById("calcEsharePrice").textContent = esharePrice;
+            document.getElementById("calcTotalPrice").textContent = sellerPrice + esharePrice;
+        };
 
-            document.getElementById('calcSellerPrice').textContent = sellerPrice;
-            document.getElementById('calcEsharePrice').textContent = esharePrice;
-            document.getElementById('calcTotalPrice').textContent = totalPrice;
-        }
-
-        document.getElementById('imageInput').addEventListener('change', function(e) {
+        document.getElementById("imageInput").addEventListener("change", function (e) {
             const files = e.target.files;
             if (files && files.length > 0) {
-                const file = files[0];
                 const reader = new FileReader();
-                reader.onload = function(event) {
-                    const img = document.getElementById('imageToCrop');
+                reader.onload = function (event) {
+                    const img = document.getElementById("imageToCrop");
                     img.src = event.target.result;
-                    
-                    document.getElementById('cropArea').classList.remove('hidden-section');
-                    document.getElementById('croppedPreview').classList.add('hidden-section');
-
-                    if (cropper) { cropper.destroy(); }
-                    
+                    document.getElementById("cropArea").classList.remove("hidden-section");
+                    document.getElementById("croppedPreview").classList.add("hidden-section");
+                    if (cropper) cropper.destroy();
                     cropper = new Cropper(img, {
-                        aspectRatio: NaN, 
+                        aspectRatio: NaN,
                         viewMode: 1,
                         autoCropArea: 1,
                         responsive: true,
@@ -578,347 +863,338 @@
                         mouseWheelZoom: true
                     });
                 };
-                reader.readAsDataURL(file);
+                reader.readAsDataURL(files[0]);
             }
         });
 
-        window.cropImage = function() {
-            if (cropper) {
-                const canvas = cropper.getCroppedCanvas();
-                canvas.toBlob((blob) => {
-                    croppedBlobData = blob;
-                    document.getElementById('previewImg').src = URL.createObjectURL(blob);
-                    
-                    document.getElementById('cropArea').classList.add('hidden-section');
-                    document.getElementById('croppedPreview').classList.remove('hidden-section');
-                }, 'image/webp', 0.92);
-            }
-        }
+        window.cropImage = function () {
+            if (!cropper) return;
+            const canvas = cropper.getCroppedCanvas();
+            canvas.toBlob((blob) => {
+                croppedBlobData = blob;
+                document.getElementById("previewImg").src = URL.createObjectURL(blob);
+                document.getElementById("cropArea").classList.add("hidden-section");
+                document.getElementById("croppedPreview").classList.remove("hidden-section");
+            }, "image/webp", 0.92);
+        };
 
         async function uploadToCloudinary(blob) {
             const formData = new FormData();
-            formData.append('file', blob, 'product_image.webp');
-            formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-
-            const response = await fetch(CLOUDINARY_URL, { method: 'POST', body: formData });
-            if (!response.ok) throw new Error("Cloudinary Upload Failed");
+            formData.append("file", blob, "product_image.webp");
+            formData.append("upload_preset", CLOUDINARY_UPLOAD_PRESET);
+            const response = await fetch(CLOUDINARY_URL, { method: "POST", body: formData });
+            if (!response.ok) throw new Error("Cloudinary upload failed.");
             const data = await response.json();
             return data.secure_url;
         }
 
-        document.getElementById('productForm').addEventListener('submit', async (e) => {
+        document.getElementById("productForm").addEventListener("submit", async (e) => {
             e.preventDefault();
-            const btn = document.getElementById('btnSaveProd');
+            const btn = document.getElementById("btnSaveProd");
+            const originalHtml = btn.innerHTML;
             btn.disabled = true;
 
             try {
+                let uploadedImageUrl = DEFAULT_HERBAL_IMAGE;
                 if (croppedBlobData) {
-                    btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> تصویر اپلوڈ ہو رہی ہے...`;
-                    finalImageUrl = await uploadToCloudinary(croppedBlobData);
+                    setBotanicalLoading(true, "Uploading Botanical Photo", "Compressing & sending WebP image...");
+                    btn.innerHTML = `<i class="fa-solid fa-leaf leaf-orbit"></i> Uploading photo...`;
+                    uploadedImageUrl = await uploadToCloudinary(croppedBlobData);
                 }
 
-                btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> ڈیٹا محفوظ ہو رہا ہے...`;
+                setBotanicalLoading(true, "Saving Formulation", "Writing product entry to Firebase...");
+                btn.innerHTML = `<i class="fa-solid fa-leaf leaf-orbit"></i> Saving product...`;
 
-                db.ref('Shop/Herbal').once('value', async (snapshot) => {
-                    let nextIndex = 1;
-                    if(snapshot.exists()){ nextIndex = Object.keys(snapshot.val()).length + 1; }
-                    
-                    const indexKey = String(nextIndex).padStart(3, '0');
-                    const pId = document.getElementById('prodAutoId').value;
-                    const sellerInputVal = parseFloat(document.getElementById('prodSellerPrice').value) || 0;
-                    const eshareInputVal = parseFloat(document.getElementById('prodEsharePrice').value) || 0;
+                const snapshot = await db.ref("Shop/Herbal").once("value");
+                const nextIndex = snapshot.exists() ? Object.keys(snapshot.val()).length + 1 : 1;
+                const indexKey = String(nextIndex).padStart(3, "0");
+                const pId = document.getElementById("prodAutoId").value;
+                const sellerInputVal = parseFloat(document.getElementById("prodSellerPrice").value) || 0;
+                const eshareInputVal = parseFloat(document.getElementById("prodEsharePrice").value) || 0;
+                const description = document.getElementById("prodDescription").value.trim();
 
-                    const description = document.getElementById('prodDescription').value;
-                    const productPayload = {
-                        Eshare: eshareInputVal,
-                        ImageURL: finalImageUrl,
-                        Name: document.getElementById('prodName').value,
-                        Description: description,
-                        Note: description,
-                        Price: sellerInputVal + eshareInputVal,
-                        ProductID: pId,
-                        Seller: currentSeller.Name,
-                        SellerMobile: currentUserMobile,
-                        Researcher: currentUserMobile
-                    };
+                const productPayload = {
+                    Eshare: eshareInputVal,
+                    ImageURL: uploadedImageUrl,
+                    Name: document.getElementById("prodName").value.trim(),
+                    Description: description,
+                    Note: description,
+                    Price: sellerInputVal + eshareInputVal,
+                    ProductID: pId,
+                    Seller: currentSeller.Name,
+                    SellerMobile: currentUserMobile,
+                    Researcher: currentUserMobile
+                };
 
-                    await db.ref(`Shop/Herbal/${indexKey}`).set(productPayload);
-                    alert("پراڈکٹ کامیابی سے شامل کر دی گئی ہے!");
-                    
-                    document.getElementById('productForm').reset();
-                    document.getElementById('prodEsharePrice').value = "0";
-                    document.getElementById('cropArea').classList.add('hidden-section');
-                    document.getElementById('croppedPreview').classList.add('hidden-section');
-                    croppedBlobData = null;
-                    updatePriceCalculation();
-                    generateAutoProductId();
+                await db.ref(`Shop/Herbal/${indexKey}`).set(productPayload);
+                showToastNotification("Formulation Published", `${productPayload.Name} has been added to the catalog.`);
 
-                    btn.disabled = false;
-                    btn.innerHTML = `<span>پراڈکٹ محفوظ کریں</span>`;
-                });
-
+                document.getElementById("productForm").reset();
+                document.getElementById("prodEsharePrice").value = "0";
+                document.getElementById("cropArea").classList.add("hidden-section");
+                document.getElementById("croppedPreview").classList.add("hidden-section");
+                croppedBlobData = null;
+                updatePriceCalculation();
+                generateAutoProductId();
             } catch (err) {
-                alert("خرابی: " + err.message);
+                alert("Error saving product: " + err.message);
+            } finally {
+                setBotanicalLoading(false);
                 btn.disabled = false;
-                btn.innerHTML = `<span>پراڈکٹ محفوظ کریں</span>`;
+                btn.innerHTML = originalHtml;
             }
         });
 
         function loadSellerProducts() {
-            const container = document.getElementById('productsList');
-            container.innerHTML = getLoadingHTML("پراڈکٹس لوڈ ہو رہی ہیں...");
+            const container = document.getElementById("productsList");
+            container.innerHTML = getLoadingHTML("Loading your herbal formulations...");
 
-            db.ref('Shop/Herbal').once('value', (snapshot) => {
-                container.innerHTML = '';
+            db.ref("Shop/Herbal").once("value", (snapshot) => {
+                container.innerHTML = "";
+                if (!snapshot.exists()) {
+                    container.innerHTML = `<p class="text-xs text-gray-500 col-span-full text-center py-6">No herbal products available yet.</p>`;
+                    return;
+                }
 
-                if (snapshot.exists()) {
-                    const data = snapshot.val();
-                    let count = 0;
+                const data = snapshot.val();
+                let count = 0;
 
-                    for (let key in data) {
-                        const item = data[key];
-                        const cleanSellerName = cleanVal(item.Seller);
-                        const cleanSellerMob = cleanVal(item.SellerMobile);
-                        const currentName = cleanVal(currentSeller.Name);
-                        const currentMobile = cleanVal(currentUserMobile);
+                for (const key in data) {
+                    const item = data[key];
+                    if (item && isCurrentSellerMatch(item.Seller, item.SellerMobile)) {
+                        count++;
+                        const priceVal = parseFloat(item.Price) || 0;
+                        const eshareVal = parseFloat(item.Eshare) || 0;
+                        const sellerEarn = priceVal - eshareVal;
+                        const safeKey = escapeHtml(key);
+                        const safeName = escapeHtml(cleanVal(item.Name));
+                        const safeId = escapeHtml(cleanVal(item.ProductID));
+                        const safeColour = escapeHtml(cleanVal(item.Colour) || "Natural");
+                        const safeSize = escapeHtml(cleanVal(item.Size) || "Standard");
+                        const safeImg = escapeHtml(item.ImageURL || DEFAULT_HERBAL_IMAGE);
 
-                        if (cleanSellerName === currentName || cleanSellerMob === currentMobile || (cleanSellerName && currentName && cleanSellerName.toLowerCase() === currentName.toLowerCase())) {
-                            count++;
-                            const eshareVal = parseFloat(item.Eshare) || 0;
-                            const sellerEarn = item.Price - eshareVal;
-                            container.innerHTML += `
-                                <div class="border rounded-2xl p-4 flex gap-4 bg-gray-50 relative items-center shadow-sm">
-                                    <img src="${item.ImageURL}" class="w-20 h-20 object-cover rounded-xl border">
-                                    <div class="flex-grow text-xs space-y-1">
-                                        <p class="font-bold text-sm text-gray-800">${cleanVal(item.Name)}</p>
-                                        <p><span class="text-gray-500">ID:</span> <span class="font-semibold dir-ltr inline-block">${cleanVal(item.ProductID)}</span></p>
-                                        <p><span class="text-gray-500">رنگ:</span> ${cleanVal(item.Colour)} | <span class="text-gray-500">سائز:</span> ${cleanVal(item.Size)}</p>
-                                        <p><span class="text-gray-500">ٹوٹل قیمت:</span> Rs. ${item.Price}</p>
-                                        <p><span class="text-gray-500">EShare:</span> Rs. ${eshareVal}</p>
-                                        <p class="text-green-600 font-bold"><span class="text-gray-500">آپ کا حصہ:</span> Rs. ${sellerEarn}</p>
-                                    </div>
-                                    <div class="flex flex-col gap-2">
-                                        <button onclick="openEditModal('${key}', '${cleanVal(item.Name)}', '${cleanVal(item.Colour)}', '${cleanVal(item.Size)}', ${sellerEarn}, ${eshareVal})" class="bg-indigo-100 text-indigo-700 p-2 rounded-xl text-xs hover:bg-indigo-200">
-                                            <i class="fa-solid fa-pen"></i>
-                                        </button>
-                                        <button onclick="deleteProduct('${key}')" class="bg-red-100 text-red-700 p-2 rounded-xl text-xs hover:bg-red-200">
-                                            <i class="fa-solid fa-trash"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                            `;
-                        }
+                        const card = document.createElement("div");
+                        card.className = "border border-botanical-200 rounded-2xl p-3 flex gap-3 bg-white/95 items-center shadow-sm";
+                        card.innerHTML = `
+                            <img src="${safeImg}" alt="${safeName}" class="w-16 h-16 object-cover rounded-xl border border-botanical-100 shrink-0">
+                            <div class="flex-grow text-xs space-y-0.5 min-w-0">
+                                <p class="font-bold text-sm text-botanical-900 truncate">${safeName}</p>
+                                <p><span class="text-gray-500">ID:</span> <span class="font-mono font-semibold">${safeId}</span> • <span class="text-gray-500">${safeColour}</span> • <span class="text-gray-500">${safeSize}</span></p>
+                                <p class="text-botanical-700 font-bold">Share: Rs. ${sellerEarn} <span class="text-gray-400 font-normal">(Fee: ${eshareVal} | Total: ${priceVal})</span></p>
+                            </div>
+                            <div class="flex flex-col gap-1.5 shrink-0">
+                                <button type="button" class="edit-prod-btn bg-botanical-100 text-botanical-800 p-2 rounded-xl text-xs hover:bg-botanical-200 transition" title="Edit">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <button type="button" class="del-prod-btn bg-red-50 text-red-700 p-2 rounded-xl text-xs hover:bg-red-100 transition" title="Delete">
+                                    <i class="fa-solid fa-trash"></i>
+                                </button>
+                            </div>
+                        `;
+                        card.querySelector(".edit-prod-btn").addEventListener("click", () => {
+                            openEditModal(key, cleanVal(item.Name), cleanVal(item.Colour), cleanVal(item.Size), sellerEarn, eshareVal);
+                        });
+                        card.querySelector(".del-prod-btn").addEventListener("click", () => {
+                            deleteProduct(safeKey);
+                        });
+                        container.appendChild(card);
                     }
-                    if (count === 0) container.innerHTML = `<p class="text-xs text-gray-500 col-span-2 text-center py-4">آپ کی کوئی پراڈکٹ نہیں ملی۔</p>`;
-                } else {
-                    container.innerHTML = `<p class="text-xs text-gray-500 col-span-2 text-center py-4">کوئی پراڈکٹ موجود نہیں ہے۔</p>`;
+                }
+
+                if (count === 0) {
+                    container.innerHTML = `<p class="text-xs text-gray-500 col-span-full text-center py-6">No products found under your seller account.</p>`;
                 }
             });
         }
 
-        window.deleteProduct = function(key) {
-            if (confirm("کیا آپ واقعی اس پراڈکٹ کو ڈیلیٹ کرنا چاہتے ہیں؟")) {
-                db.ref(`Shop/Herbal/${key}`).remove().then(() => { loadSellerProducts(); });
+        window.deleteProduct = function (key) {
+            if (confirm("Are you sure you want to remove this herbal product?")) {
+                setBotanicalLoading(true, "Removing Formulation", "Deleting item from catalog...");
+                db.ref(`Shop/Herbal/${key}`).remove()
+                    .then(() => loadSellerProducts())
+                    .finally(() => setBotanicalLoading(false));
             }
-        }
+        };
 
-        window.openEditModal = function(key, name, colour, size, sellerEarn, eshareVal) {
-            document.getElementById('editKey').value = key;
-            document.getElementById('editName').value = name;
-            document.getElementById('editColour').value = colour;
-            document.getElementById('editSize').value = size;
-            document.getElementById('editSellerPrice').value = sellerEarn;
-            document.getElementById('editEsharePrice').value = eshareVal || 0;
-            document.getElementById('editModal').classList.remove('hidden-section');
-        }
+        window.openEditModal = function (key, name, colour, size, sellerEarn, eshareVal) {
+            document.getElementById("editKey").value = key;
+            document.getElementById("editName").value = name;
+            document.getElementById("editColour").value = colour;
+            document.getElementById("editSize").value = size;
+            document.getElementById("editSellerPrice").value = sellerEarn;
+            document.getElementById("editEsharePrice").value = eshareVal || 0;
+            document.getElementById("editModal").classList.remove("hidden-section");
+        };
 
-        window.closeEditModal = function() {
-            document.getElementById('editModal').classList.add('hidden-section');
-        }
+        window.closeEditModal = function () {
+            document.getElementById("editModal").classList.add("hidden-section");
+        };
 
-        window.saveProductEdit = function() {
-            const btn = document.getElementById('btnSaveEdit');
-            btn.innerHTML = `<i class="fa-solid fa-circle-notch fa-spin"></i> محفوظ ہو رہا ہے...`;
+        window.saveProductEdit = function () {
+            const btn = document.getElementById("btnSaveEdit");
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-leaf leaf-orbit"></i> Saving...`;
             btn.disabled = true;
 
-            const key = document.getElementById('editKey').value;
-            const newSellerEarn = parseFloat(document.getElementById('editSellerPrice').value) || 0;
-            const newEshare = parseFloat(document.getElementById('editEsharePrice').value) || 0;
+            const key = document.getElementById("editKey").value;
+            const newSellerEarn = parseFloat(document.getElementById("editSellerPrice").value) || 0;
+            const newEshare = parseFloat(document.getElementById("editEsharePrice").value) || 0;
 
             const updateData = {
-                Name: document.getElementById('editName').value,
-                Colour: document.getElementById('editColour').value,
-                Size: document.getElementById('editSize').value,
+                Name: document.getElementById("editName").value.trim(),
+                Colour: document.getElementById("editColour").value.trim(),
+                Size: document.getElementById("editSize").value.trim(),
                 Eshare: newEshare,
                 Price: newSellerEarn + newEshare
             };
 
-            db.ref(`Shop/Herbal/${key}`).update(updateData).then(() => {
-                btn.innerHTML = `<span>محفوظ کریں</span>`;
-                btn.disabled = false;
-                closeEditModal();
-                loadSellerProducts();
-            }).catch(err => {
-                btn.innerHTML = `<span>محفوظ کریں</span>`;
-                btn.disabled = false;
-                alert("خرابی: " + err.message);
-            });
-        }
+            db.ref(`Shop/Herbal/${key}`).update(updateData)
+                .then(() => {
+                    closeEditModal();
+                    loadSellerProducts();
+                })
+                .catch((err) => alert("Update failed: " + err.message))
+                .finally(() => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                });
+        };
 
         function loadSellerOrders() {
-            const container = document.getElementById('ordersList');
-            container.innerHTML = getLoadingHTML("آرڈرز لوڈ ہو رہے ہیں...");
+            const container = document.getElementById("ordersList");
+            container.innerHTML = getLoadingHTML("Fetching incoming orders...");
 
-            db.ref('Orders').on('value', (snapshot) => {
-                container.innerHTML = '';
+            db.ref("Orders").once("value", (snapshot) => {
+                container.innerHTML = "";
                 let orderCount = 0;
 
-                if (snapshot.exists()) {
-                    const allOrders = snapshot.val();
+                if (!snapshot.exists()) {
+                    container.innerHTML = `<p class="text-xs text-gray-500 col-span-full text-center py-6">No orders found.</p>`;
+                    return;
+                }
 
-                    for (let phoneKey in allOrders) {
-                        const userOrders = allOrders[phoneKey];
-                        for (let orderKey in userOrders) {
-                            const order = userOrders[orderKey];
-                            
-                            if (order) {
-                                const cleanSeller = cleanVal(order.Seller);
-                                const cleanSellerMobile = cleanVal(order.SellerMobile);
-                                const cleanName = cleanVal(order.Name);
-                                const cleanMobile = cleanVal(order.Mobile);
-                                const cleanDesc = cleanVal(order.Description);
-                                const cleanStatus = cleanVal(order.Status);
-                                const cleanTotal = cleanVal(order.TotalAmount);
-                                const cleanSize = cleanVal(order.Size);
-                                const cleanColour = cleanVal(order.Colour);
-                                const cleanOrderNmbr = cleanVal(order.OrderNmbr);
-                                const cleanOrderDate = cleanVal(order.OrderDate);
+                const allOrders = snapshot.val();
+                for (const phoneKey in allOrders) {
+                    const userOrders = allOrders[phoneKey] || {};
+                    for (const orderKey in userOrders) {
+                        const order = userOrders[orderKey];
+                        if (order && isCurrentSellerMatch(order.Seller, order.SellerMobile)) {
+                            orderCount++;
+                            const cleanStatus = cleanVal(order.Status) || "Sent to Administrator";
+                            const statuses = ["Sent to Administrator", "In Progress", "Dispatched", "Completed", "Cancelled"];
 
-                                const currentName = cleanVal(currentSeller.Name);
-                                const currentMobile = cleanVal(currentUserMobile);
-
-                                if (cleanSeller === currentName || cleanSellerMobile === currentMobile || (cleanSeller && currentName && cleanSeller.toLowerCase() === currentName.toLowerCase())) {
-                                    orderCount++;
-                                    container.innerHTML += `
-                                        <div class="border rounded-2xl p-4 bg-gray-50 space-y-3 shadow-sm">
-                                            <div class="flex justify-between items-center border-b pb-2">
-                                                <div>
-                                                    <p class="font-bold text-sm">${cleanDesc || 'آرڈر'}</p>
-                                                    <p class="text-xs text-gray-500">آرڈر نمبر: <span class="dir-ltr font-semibold inline-block">${cleanOrderNmbr || orderKey}</span></p>
-                                                </div>
-                                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${cleanStatus === 'Completed' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}">
-                                                    ${cleanStatus}
-                                                </span>
-                                            </div>
-
-                                            <div class="grid grid-cols-2 text-xs gap-2 text-gray-600">
-                                                <p><span class="font-bold">خریدار:</span> ${cleanName || 'N/A'}</p>
-                                                <p><span class="font-bold">موبایل:</span> ${cleanMobile || 'N/A'}</p>
-                                                <p><span class="font-bold">سائز:</span> ${cleanSize || 'N/A'}</p>
-                                                <p><span class="font-bold">رنگ:</span> ${cleanColour || 'N/A'}</p>
-                                                <p><span class="font-bold">کل رقم:</span> Rs. ${cleanTotal}</p>
-                                                <p><span class="font-bold">تاریخ:</span> ${cleanOrderDate}</p>
-                                            </div>
-
-                                            <div class="flex items-center gap-2 border-t pt-3">
-                                                <label class="text-xs font-semibold text-gray-700">سٹیٹس تبدیل کریں:</label>
-                                                <select onchange="updateOrderStatus('${phoneKey}', '${orderKey}', this.value)" class="text-xs p-2 border rounded-xl bg-white outline-none">
-                                                    <option value="Sent to Administrator" ${cleanStatus === 'Sent to Administrator' ? 'selected' : ''}>Sent to Administrator</option>
-                                                    <option value="In Progress" ${cleanStatus === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                                                    <option value="Dispatched" ${cleanStatus === 'Dispatched' ? 'selected' : ''}>Dispatched</option>
-                                                    <option value="Completed" ${cleanStatus === 'Completed' ? 'selected' : ''}>Completed</option>
-                                                    <option value="Cancelled" ${cleanStatus === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    `;
-                                }
-                            }
+                            const card = document.createElement("div");
+                            card.className = "border border-botanical-200 rounded-2xl p-3.5 bg-white/95 space-y-2.5 shadow-sm";
+                            card.innerHTML = `
+                                <div class="flex justify-between items-center border-b border-botanical-100 pb-2">
+                                    <div class="min-w-0">
+                                        <p class="font-bold text-sm text-botanical-900 truncate">${escapeHtml(cleanVal(order.Description) || "Skincare Order")}</p>
+                                        <p class="text-[11px] text-gray-500">Order #: <span class="font-mono font-semibold">${escapeHtml(cleanVal(order.OrderNmbr) || orderKey)}</span></p>
+                                    </div>
+                                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${cleanStatus === "Completed" ? "bg-emerald-100 text-emerald-800" : "bg-clay-100 text-clay-600"}">
+                                        ${escapeHtml(cleanStatus)}
+                                    </span>
+                                </div>
+                                <div class="grid grid-cols-2 sm:grid-cols-3 text-xs gap-1.5 text-gray-600">
+                                    <p><span class="font-semibold text-botanical-900">Buyer:</span> ${escapeHtml(cleanVal(order.Name) || "N/A")}</p>
+                                    <p><span class="font-semibold text-botanical-900">Mobile:</span> ${escapeHtml(cleanVal(order.Mobile) || "N/A")}</p>
+                                    <p><span class="font-semibold text-botanical-900">Total:</span> Rs. ${escapeHtml(cleanVal(order.TotalAmount) || "0")}</p>
+                                    <p><span class="font-semibold text-botanical-900">Size:</span> ${escapeHtml(cleanVal(order.Size) || "N/A")}</p>
+                                    <p><span class="font-semibold text-botanical-900">Shade:</span> ${escapeHtml(cleanVal(order.Colour) || "N/A")}</p>
+                                    <p><span class="font-semibold text-botanical-900">Date:</span> ${escapeHtml(cleanVal(order.OrderDate) || "N/A")}</p>
+                                </div>
+                                <div class="flex items-center gap-2 border-t border-botanical-100 pt-2">
+                                    <label class="text-xs font-semibold text-botanical-800">Status:</label>
+                                    <select class="status-select text-xs px-2.5 py-1.5 border border-botanical-200 rounded-xl bg-botanical-50 outline-none">
+                                        ${statuses.map((st) => `<option value="${st}" ${cleanStatus === st ? "selected" : ""}>${st}</option>`).join("")}
+                                    </select>
+                                </div>
+                            `;
+                            card.querySelector(".status-select").addEventListener("change", (ev) => {
+                                updateOrderStatus(phoneKey, orderKey, ev.target.value);
+                            });
+                            container.appendChild(card);
                         }
                     }
+                }
 
-                    if (orderCount === 0) container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">آپ کے لیے کوئی آرڈر موجود نہیں ہے۔</p>`;
-                } else {
-                    container.innerHTML = `<p class="text-xs text-gray-500 text-center py-4">کوئی آرڈرز نہیں ملے۔</p>`;
+                if (orderCount === 0) {
+                    container.innerHTML = `<p class="text-xs text-gray-500 col-span-full text-center py-6">No orders for your apothecary yet.</p>`;
                 }
             });
         }
 
-        window.updateOrderStatus = function(phoneKey, orderKey, newStatus) {
-            db.ref(`Orders/${phoneKey}/${orderKey}`).update({ Status: newStatus }).then(() => {
-                alert("آرڈر کا سٹیٹس تبدیل ہو گیا ہے۔");
-            }).catch((e) => {
-                alert("سٹیٹس اپڈیٹ نہیں ہو سکا: " + e.message);
-            });
-        }
+        window.updateOrderStatus = function (phoneKey, orderKey, newStatus) {
+            setBotanicalLoading(true, "Updating Dispatch", "Syncing order status...");
+            db.ref(`Orders/${phoneKey}/${orderKey}`).update({ Status: newStatus })
+                .then(() => showToastNotification("Status Updated", `Order marked as ${newStatus}.`))
+                .catch((e) => alert("Could not update status: " + e.message))
+                .finally(() => setBotanicalLoading(false));
+        };
 
         function loadIncomeStats() {
-            document.getElementById('incTotalOrders').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm text-indigo-500"></i>`;
-            document.getElementById('incPlatformFee').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm text-amber-500"></i>`;
-            document.getElementById('incNetSeller').innerHTML = `<i class="fa-solid fa-circle-notch fa-spin text-sm text-green-500"></i>`;
+            const spin = `<i class="fa-solid fa-leaf leaf-orbit text-sm text-botanical-600"></i>`;
+            document.getElementById("incTotalOrders").innerHTML = spin;
+            document.getElementById("incPlatformFee").innerHTML = spin;
+            document.getElementById("incNetSeller").innerHTML = spin;
 
-            db.ref('Orders').once('value', (snapshot) => {
+            db.ref("Orders").once("value", (snapshot) => {
                 let totalOrders = 0;
                 let platformFee = 0;
                 let netSellerIncome = 0;
 
                 if (snapshot.exists()) {
                     const allOrders = snapshot.val();
-                    for (let phoneKey in allOrders) {
-                        const userOrders = allOrders[phoneKey];
-                        for (let orderKey in userOrders) {
+                    for (const phoneKey in allOrders) {
+                        const userOrders = allOrders[phoneKey] || {};
+                        for (const orderKey in userOrders) {
                             const order = userOrders[orderKey];
-                            if (order) {
-                                const cleanSeller = cleanVal(order.Seller);
-                                const cleanSellerMobile = cleanVal(order.SellerMobile);
-                                const currentName = cleanVal(currentSeller.Name);
-                                const currentMobile = cleanVal(currentUserMobile);
-
-                                if (cleanSeller === currentName || cleanSellerMobile === currentMobile || (cleanSeller && currentName && cleanSeller.toLowerCase() === currentName.toLowerCase())) {
-                                    totalOrders++;
-                                    const totalAmt = parseFloat(cleanVal(order.TotalAmount)) || 0;
-                                    const eshare = parseFloat(cleanVal(order.Eshare)) || 0;
-                                    platformFee += eshare;
-                                    netSellerIncome += (totalAmt - eshare);
-                                }
+                            if (order && isCurrentSellerMatch(order.Seller, order.SellerMobile)) {
+                                totalOrders++;
+                                const totalAmt = parseFloat(cleanVal(order.TotalAmount)) || 0;
+                                const eshare = parseFloat(cleanVal(order.Eshare)) || 0;
+                                platformFee += eshare;
+                                netSellerIncome += (totalAmt - eshare);
                             }
                         }
                     }
                 }
 
-                document.getElementById('incTotalOrders').textContent = totalOrders;
-                document.getElementById('incPlatformFee').textContent = `Rs. ${platformFee}`;
-                document.getElementById('incNetSeller').textContent = `Rs. ${netSellerIncome}`;
+                document.getElementById("incTotalOrders").textContent = totalOrders;
+                document.getElementById("incPlatformFee").textContent = `Rs. ${platformFee}`;
+                document.getElementById("incNetSeller").textContent = `Rs. ${netSellerIncome}`;
             });
         }
 
-        window.switchTab = function(tabName) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden-section'));
-            document.querySelectorAll('.tab-btn').forEach(btn => {
-                btn.classList.remove('border-indigo-600', 'text-indigo-600');
-                btn.classList.add('text-gray-500', 'border-transparent');
+        window.switchTab = function (tabName) {
+            document.querySelectorAll(".tab-content").forEach((el) => el.classList.add("hidden-section"));
+            document.querySelectorAll(".tab-btn").forEach((btn) => {
+                btn.classList.remove("border-botanical-700", "text-botanical-700");
+                btn.classList.add("text-gray-500", "border-transparent");
             });
 
-            document.getElementById(`content-${tabName}`).classList.remove('hidden-section');
+            document.getElementById(`content-${tabName}`).classList.remove("hidden-section");
             const activeNav = document.getElementById(`tab-${tabName}`);
-            activeNav.classList.add('border-indigo-600', 'text-indigo-600');
-            activeNav.classList.remove('text-gray-500', 'border-transparent');
+            activeNav.classList.add("border-botanical-700", "text-botanical-700");
+            activeNav.classList.remove("text-gray-500", "border-transparent");
 
-            if (tabName === 'products') loadSellerProducts();
-            if (tabName === 'orders') loadSellerOrders();
-            if (tabName === 'income') loadIncomeStats();
-        }
+            if (tabName === "products") loadSellerProducts();
+            if (tabName === "orders") loadSellerOrders();
+            if (tabName === "income") loadIncomeStats();
+        };
 
-        window.logout = function() {
+        window.logout = function () {
+            setBotanicalLoading(true, "Closing Session", "Signing out safely...");
             auth.signOut().then(() => {
                 currentSeller = null;
                 currentUserMobile = "";
-                document.getElementById('loginForm').reset();
-                document.getElementById('dashboardSection').classList.add('hidden-section');
-                document.getElementById('loginSection').classList.remove('hidden-section');
-            });
-        }
+                knownOrders.clear();
+                isFirstLoad = true;
+                document.getElementById("loginForm").reset();
+                document.getElementById("dashboardSection").classList.add("hidden-section");
+                document.getElementById("loginSection").classList.remove("hidden-section");
+            }).finally(() => setBotanicalLoading(false));
+        };
     </script>
 </body>
 </html>
-```[cite: 1]
