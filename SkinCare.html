@@ -302,10 +302,10 @@
                 <i class="fa-solid fa-user-check"></i> Profile
             </button>
             <button onclick="switchTab('generate')" id="tab-generate" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
-                <i class="fa-solid fa-mortar-pestle"></i> New Formulation
+                <i class="fa-solid fa-mortar-pestle"></i> New Product
             </button>
             <button onclick="switchTab('products')" id="tab-products" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
-                <i class="fa-solid fa-bottle-droplet"></i> Catalog
+                <i class="fa-solid fa-bottle-droplet"></i> Existing Products
             </button>
             <button onclick="switchTab('orders')" id="tab-orders" class="tab-btn px-4 py-2.5 text-gray-500 border-b-2 border-transparent hover:text-botanical-700 flex items-center gap-2 whitespace-nowrap transition">
                 <i class="fa-solid fa-basket-shopping"></i> Orders
@@ -367,7 +367,7 @@
                                     <input type="text" id="prodName" required placeholder="e.g. Neem &amp; Rosehip Radiance Cleanser" class="w-full px-3 py-2 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 outline-none bg-white text-sm">
                                 </div>
                                 <div class="sm:col-span-2 md:col-span-4">
-                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Botanical Ingredients &amp; Benefits</label>
+                                    <label class="block text-xs font-semibold text-gray-600 mb-1">Description &amp; Benefits</label>
                                     <textarea id="prodDescription" required rows="2" placeholder="Describe key herbs, skin type suitability, volume, and usage instructions..." class="w-full px-3 py-2 border border-botanical-200 rounded-xl focus:ring-2 focus:ring-botanical-500 outline-none bg-white text-sm"></textarea>
                                 </div>
                                 <div class="sm:col-span-1 md:col-span-2">
@@ -430,7 +430,7 @@
             <!-- Tab 3: Products List -->
             <section id="content-products" class="tab-content hidden-section">
                 <div class="glass-card p-4 sm:p-5 rounded-2xl w-full">
-                    <h2 class="text-lg font-bold mb-3 border-b border-botanical-100 pb-2.5 text-botanical-800">Your Herbal Skincare Catalog</h2>
+                    <h2 class="text-lg font-bold mb-3 border-b border-botanical-100 pb-2.5 text-botanical-800">Your Herbal Skincare Existing Products</h2>
                     <div id="productsList" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
                 </div>
             </section>
@@ -823,15 +823,32 @@
             setTimeout(() => toast.remove(), 6000);
         }
 
+        function getNextHerbalNumericId(snapshotVal) {
+            let maxId = 100;
+            if (snapshotVal && typeof snapshotVal === "object") {
+                for (const key of Object.keys(snapshotVal)) {
+                    const numFromKey = parseInt(String(key).replace(/\D/g, ""), 10);
+                    if (!Number.isNaN(numFromKey) && numFromKey > maxId) {
+                        maxId = numFromKey;
+                    }
+                    const item = snapshotVal[key];
+                    if (item && item.ProductID) {
+                        const numFromPid = parseInt(String(item.ProductID).replace(/\D/g, ""), 10);
+                        if (!Number.isNaN(numFromPid) && numFromPid > maxId) {
+                            maxId = numFromPid;
+                        }
+                    }
+                }
+            }
+            return maxId + 1;
+        }
+
         function generateAutoProductId() {
             const idInput = document.getElementById("prodAutoId");
             idInput.value = "Generating...";
             db.ref("Shop/Herbal").once("value", (snapshot) => {
-                let nextNum = 1;
-                if (snapshot.exists()) {
-                    nextNum = Object.keys(snapshot.val()).length + 1;
-                }
-                idInput.value = `HB${String(nextNum).padStart(3, "0")}`;
+                const nextNum = snapshot.exists() ? getNextHerbalNumericId(snapshot.val()) : 101;
+                idInput.value = String(nextNum);
             });
         }
 
@@ -906,9 +923,9 @@
                 btn.innerHTML = `<i class="fa-solid fa-leaf leaf-orbit"></i> Saving product...`;
 
                 const snapshot = await db.ref("Shop/Herbal").once("value");
-                const nextIndex = snapshot.exists() ? Object.keys(snapshot.val()).length + 1 : 1;
-                const indexKey = String(nextIndex).padStart(3, "0");
-                const pId = document.getElementById("prodAutoId").value;
+                const nextNum = snapshot.exists() ? getNextHerbalNumericId(snapshot.val()) : 101;
+                const indexKey = String(nextNum);
+                const pId = indexKey;
                 const sellerInputVal = parseFloat(document.getElementById("prodSellerPrice").value) || 0;
                 const eshareInputVal = parseFloat(document.getElementById("prodEsharePrice").value) || 0;
                 const description = document.getElementById("prodDescription").value.trim();
@@ -922,8 +939,7 @@
                     Price: sellerInputVal + eshareInputVal,
                     ProductID: pId,
                     Seller: currentSeller.Name,
-                    SellerMobile: currentUserMobile,
-                    Researcher: currentUserMobile
+                    SellerMobile: currentUserMobile
                 };
 
                 await db.ref(`Shop/Herbal/${indexKey}`).set(productPayload);
